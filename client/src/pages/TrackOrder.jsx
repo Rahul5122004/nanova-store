@@ -145,7 +145,7 @@ export default function TrackOrder() {
                   className="px-4 py-2 rounded-xl bg-white hover:bg-zinc-200 text-black text-xs font-bold flex items-center gap-1.5 transition shadow-sm"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>Download Bill &amp; Thank Card (PDF)</span>
+                  <span>Download Bill (PDF)</span>
                 </a>
               </div>
             </div>

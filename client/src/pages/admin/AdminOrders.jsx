@@ -386,7 +386,7 @@ export default function AdminOrders() {
               Orders &amp; Delivery
             </h1>
             <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">
-              Manage online orders, track delivery, create manual bills, and download bill with Thank Card PDF.
+              Manage online orders, track delivery, create manual bills, and download bill PDF.
             </p>
           </div>
 
@@ -460,7 +460,7 @@ export default function AdminOrders() {
                     className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-black font-black text-xs transition shadow-lg active:scale-95"
                   >
                     <Download className="w-4 h-4" />
-                    <span>Download Bill &amp; Thank Card (PDF)</span>
+                    <span>Download Bill (PDF)</span>
                   </a>
 
                   <button
@@ -937,7 +937,7 @@ export default function AdminOrders() {
                           className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white hover:bg-zinc-200 text-black text-xs font-extrabold"
                         >
                           <Download className="w-3.5 h-3.5" />
-                          <span>Bill &amp; Card</span>
+                          <span>Download Bill</span>
                         </a>
 
                         <button
@@ -1040,10 +1040,10 @@ export default function AdminOrders() {
                               target="_blank"
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-zinc-200 text-black text-xs font-bold transition shadow-sm"
-                              title="Download Bill & Thank Card (PDF)"
+                              title="Download Bill (PDF)"
                             >
                               <Download className="w-3.5 h-3.5" />
-                              <span>Bill &amp; Card</span>
+                              <span>Download Bill</span>
                             </a>
                             <button
                               onClick={() => handleViewOrder(o.id)}
@@ -1184,7 +1184,7 @@ export default function AdminOrders() {
                 </div>
               </div>
 
-              {/* Single Bill + Thank Card Download Action */}
+              {/* Single Bill Download Action */}
               <div className="flex justify-between items-center pt-4 border-t border-zinc-800">
                 <a
                   href={`/api/orders/${selectedOrder.id}/invoice`}
@@ -1193,7 +1193,7 @@ export default function AdminOrders() {
                   className="px-5 py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-black text-xs font-extrabold flex items-center gap-2 transition shadow-sm"
                 >
                   <Download className="w-4 h-4" />
-                  <span>Download Bill &amp; Thank Card (PDF)</span>
+                  <span>Download Bill (PDF)</span>
                 </a>
 
                 <button

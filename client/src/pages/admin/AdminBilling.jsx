@@ -301,7 +301,7 @@ export default function AdminBilling() {
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white hover:bg-zinc-200 text-black font-bold text-xs transition shadow"
                   >
                     <Download className="w-4 h-4" />
-                    <span>Download Bill &amp; Thank Card (PDF)</span>
+                    <span>Download Bill (PDF)</span>
                   </a>
                   <button
                     onClick={() => setActiveTab('list')}
@@ -841,7 +841,7 @@ export default function AdminBilling() {
                             className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white hover:bg-zinc-200 text-black font-bold text-xs transition"
                           >
                             <Download className="w-3.5 h-3.5" />
-                            <span>Download Bill &amp; Thank Card</span>
+                            <span>Download Bill</span>
                           </a>
                         </div>
                       </div>
@@ -931,10 +931,10 @@ export default function AdminBilling() {
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-zinc-200 text-black font-bold text-xs transition shadow-sm"
-                                title="Download Bill & Thank Card (PDF)"
+                                title="Download Bill (PDF)"
                               >
                                 <Download className="w-3.5 h-3.5" />
-                                <span>Download Bill &amp; Thank Card</span>
+                                <span>Download Bill</span>
                               </a>
                             </td>
                           </tr>

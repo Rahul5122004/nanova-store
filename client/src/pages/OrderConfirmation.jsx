@@ -76,7 +76,7 @@ export default function OrderConfirmation() {
               className="w-full sm:w-auto px-6 py-3 rounded-xl bg-white hover:bg-zinc-200 text-black font-bold text-xs flex items-center justify-center gap-2 transition active:scale-95 shadow-lg"
             >
               <Download className="w-4 h-4" />
-              <span>Download Bill &amp; Thank Card (PDF)</span>
+              <span>Download Bill (PDF)</span>
             </a>
           )}
 

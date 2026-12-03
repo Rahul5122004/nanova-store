@@ -540,13 +540,25 @@ export async function generateInvoicePdf(orderId) {
 
   tableY += thH;
 
-  // Render Items (up to 4 items on Page 1)
-  const maxPage1Items = 4;
-  const itemsToRender = items.slice(0, maxPage1Items);
+  // Render All Order Items cleanly (paginating automatically only if many items)
+  for (let i = 0; i < items.length; i++) {
+    if (tableY > 710) {
+      doc.addPage();
+      tableY = 40;
+      doc.roundedRect(marginX, tableY, contentW, thH, 4).fill(secondaryColor);
+      doc.fillColor('#FFFFFF')
+         .font(fonts.sansBold)
+         .fontSize(8)
+         .text('Item Description', marginX + 12, tableY + 5)
+         .text('Size / Color', marginX + 220, tableY + 5)
+         .text('Qty', marginX + 325, tableY + 5, { align: 'center', width: 35 })
+         .text('Price', marginX + 375, tableY + 5, { align: 'right', width: 60 })
+         .text('Total', marginX + 445, tableY + 5, { align: 'right', width: 65 });
+      tableY += thH;
+    }
 
-  for (let i = 0; i < itemsToRender.length; i++) {
-    const item = itemsToRender[i];
-    const rowH = 18;
+    const item = items[i];
+    const rowH = 20;
     const isEven = i % 2 === 1;
 
     if (isEven) {
@@ -559,19 +571,23 @@ export async function generateInvoicePdf(orderId) {
     doc.fillColor('#1F2937')
        .font(fonts.sans)
        .fontSize(8)
-       .text(item.product_name, marginX + 12, tableY + 5, { width: 195, lineBreak: false })
-       .text(`${item.size} * ${item.color}`, marginX + 220, tableY + 5, { width: 95, lineBreak: false })
-       .text(String(item.quantity), marginX + 325, tableY + 5, { align: 'center', width: 35 })
-       .text(formatINR(item.unit_price), marginX + 375, tableY + 5, { align: 'right', width: 60 })
-       .text(formatINR(item.subtotal), marginX + 445, tableY + 5, { align: 'right', width: 65 });
+       .text(item.product_name, marginX + 12, tableY + 6, { width: 195, lineBreak: false })
+       .text(`${item.size} * ${item.color}`, marginX + 220, tableY + 6, { width: 95, lineBreak: false })
+       .text(String(item.quantity), marginX + 325, tableY + 6, { align: 'center', width: 35 })
+       .text(formatINR(item.unit_price), marginX + 375, tableY + 6, { align: 'right', width: 60 })
+       .text(formatINR(item.subtotal), marginX + 445, tableY + 6, { align: 'right', width: 65 });
 
     tableY += rowH;
   }
 
-  // 5. Financial Summary Box
-  tableY += 6;
-  const summaryX = marginX + contentW - 200;
-  const summaryW = 200;
+  // 5. Financial Summary Box (No Discount line shown)
+  tableY += 12;
+  if (tableY > 710) {
+    doc.addPage();
+    tableY = 40;
+  }
+  const summaryX = marginX + contentW - 210;
+  const summaryW = 210;
 
   const summaryRows = [
     { label: 'Subtotal:', value: formatINR(order.subtotal) },
@@ -581,77 +597,36 @@ export async function generateInvoicePdf(orderId) {
 
   for (const s of summaryRows) {
     if (s.bold) {
-      doc.roundedRect(summaryX, tableY, summaryW, 19, 4).fill(primaryColor);
-      doc.fillColor('#FFFFFF').font(fonts.sansBold).fontSize(9);
-      doc.text(s.label, summaryX + 10, tableY + 5);
-      doc.text(s.value, summaryX + 85, tableY + 5, { align: 'right', width: 105 });
-      tableY += 21;
+      doc.roundedRect(summaryX, tableY, summaryW, 22, 5).fill(primaryColor);
+      doc.fillColor('#FFFFFF').font(fonts.sansBold).fontSize(9.5);
+      doc.text(s.label, summaryX + 10, tableY + 6);
+      doc.text(s.value, summaryX + 85, tableY + 6, { align: 'right', width: 115 });
+      tableY += 26;
     } else {
-      doc.fillColor('#4B5563').font(fonts.sans).fontSize(7.5);
+      doc.fillColor('#4B5563').font(fonts.sans).fontSize(8);
       doc.text(s.label, summaryX + 10, tableY + 2);
-      doc.text(s.value, summaryX + 85, tableY + 2, { align: 'right', width: 105 });
-      tableY += 13;
+      doc.text(s.value, summaryX + 85, tableY + 2, { align: 'right', width: 115 });
+      tableY += 15;
     }
   }
 
-  // ==========================================
-  // SECTION 2: PERFORATION & TEAR-OFF LINE
-  // ==========================================
-  const cutLineY = Math.max(tableY + 10, 310);
+  // 6. Clean Invoice Footer Note (Bill Only — No Thank You Card Attached)
+  const footerY = tableY + 24;
+  doc.roundedRect(marginX, footerY, contentW, 40, 6)
+     .fillAndStroke(lightCardBg, borderColor);
 
-  doc.save()
-     .strokeColor(borderColor)
-     .lineWidth(0.8)
-     .dash(4, { space: 3 })
-     .moveTo(marginX, cutLineY)
-     .lineTo(marginX + contentW, cutLineY)
-     .stroke()
-     .restore();
-
-  // Cut marker badge in center
-  const badgeW = 200;
-  const badgeX = marginX + (contentW - badgeW) / 2;
-  doc.roundedRect(badgeX, cutLineY - 7, badgeW, 14, 7)
-     .fillAndStroke('#FFFFFF', borderColor);
+  doc.fillColor(secondaryColor)
+     .font(fonts.sansBold)
+     .fontSize(8)
+     .text(`Official Invoice • ${order.brand_name}`, marginX, footerY + 9, { align: 'center', width: contentW });
 
   doc.fillColor('#6B7280')
-     .font(fonts.sansBold)
-     .fontSize(6.5)
-     .text('*  THANK YOU CARD (Cut & Place with Gift)  *', badgeX, cutLineY - 3, { align: 'center', width: badgeW });
-
-  // ==========================================
-  // SECTION 3: OFFICIAL LUXURY GIFT & THANK YOU CARD (ATTACHED WITH BILL)
-  // ==========================================
-  const cardY = cutLineY + 12;
-  const pageBottomMargin = 805;
-  const cardH = Math.max(240, Math.min(440, pageBottomMargin - cardY));
-
-  await renderThankYouCard(doc, fonts, order, marginX, cardY, contentW, cardH);
-
-  // If there are additional overflow items (>4), render them on Page 2
-  if (items.length > maxPage1Items) {
-    doc.addPage();
-    doc.fillColor(primaryColor).font(fonts.sansBold).fontSize(14).text('Order Items (Continued)', marginX, 40);
-    let overflowY = 65;
-
-    for (let j = maxPage1Items; j < items.length; j++) {
-      const it = items[j];
-      doc.rect(marginX, overflowY, contentW, 20).strokeColor(borderColor).stroke();
-      doc.fillColor('#1F2937')
-         .font(fonts.sans)
-         .fontSize(8.5)
-         .text(it.product_name, marginX + 12, overflowY + 6, { width: 200 })
-         .text(`${it.size} * ${it.color}`, marginX + 225, overflowY + 6)
-         .text(String(it.quantity), marginX + 330, overflowY + 6)
-         .text(formatINR(it.unit_price), marginX + 380, overflowY + 6, { align: 'right', width: 60 })
-         .text(formatINR(it.subtotal), marginX + 450, overflowY + 6, { align: 'right', width: 60 });
-      overflowY += 22;
-    }
-
-    // Render Keepsake Card on Page 2
-    overflowY += 25;
-    await renderThankYouCard(doc, fonts, order, marginX, overflowY, contentW, 380);
-  }
+     .font(fonts.sans)
+     .fontSize(7.5)
+     .text(`For support or inquiries: +91 ${order.brand_phone || '7904756012'}  •  Instagram: ${order.instagram_handle}`, marginX, footerY + 23, {
+       align: 'center',
+       width: contentW
+     });
 
   doc.end();
 
