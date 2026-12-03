@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Search, Shirt } from 'lucide-react';
 import ProductCard from '../components/storefront/ProductCard';
+import Pagination, { useResponsivePageSize } from '../components/common/Pagination';
 import { useSettings } from '../context/SettingsContext';
 
 export default function TeesStore() {
@@ -10,6 +11,13 @@ export default function TeesStore() {
   const [activeCategory, setActiveCategory] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSize, setSelectedSize] = useState('ALL');
+  const pageSize = useResponsivePageSize();
+  const [page, setPage] = useState(1);
+  const gridRef = useRef(null);
+
+  useEffect(() => {
+    setPage(1);
+  }, [activeCategory, searchQuery, selectedSize, pageSize]);
 
   const categories = [
     { id: 'ALL', name: 'All Collections' },
@@ -49,6 +57,8 @@ export default function TeesStore() {
     if (selectedSize === 'ALL') return true;
     return p.variants?.some((v) => v.size === selectedSize && Number(v.stock_quantity) > 0);
   });
+
+  const pagedProducts = filteredProducts.slice((page - 1) * pageSize, page * pageSize);
 
   return (
     <div className="min-h-screen py-5 sm:py-8 bg-transparent">
@@ -127,34 +137,47 @@ export default function TeesStore() {
           </div>
         </div>
 
-        {/* 5-Column Amazon-Style Products Grid */}
-        {loading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <div key={n} className="h-72 rounded-xl bg-white/80 animate-pulse border border-[#E6E0D2]" />
-            ))}
-          </div>
-        ) : filteredProducts.length === 0 ? (
-          <div className="text-center py-16 bg-white rounded-2xl p-8 border border-[#E6E0D2] shadow-sm text-[#0F172A]">
-            <Shirt className="w-10 h-10 text-[#0A463E]/50 mx-auto mb-3" />
-            <h3 className="text-base font-bold text-[#0F172A]">No T-shirts match your filter</h3>
-            <p className="text-xs text-[#475569] mt-1 max-w-sm mx-auto">
-              Try selecting another category or size, or reset search parameters.
-            </p>
-            <button
-              onClick={() => { setActiveCategory('ALL'); setSelectedSize('ALL'); setSearchQuery(''); }}
-              className="mt-4 px-5 py-2 bg-[#0A463E] text-white font-bold text-xs rounded-full shadow-sm hover:bg-[#073630] transition"
-            >
-              Reset Filters
-            </button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
-            {filteredProducts.map((p) => (
-              <ProductCard key={p.id} product={p} />
-            ))}
-          </div>
-        )}
+        {/* 5-Column x 2-Row (Desktop) / 2-Column x 3-Row (Mobile) Products Grid */}
+        <div ref={gridRef} className="scroll-mt-24">
+          {loading ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+              {Array.from({ length: pageSize }, (_, i) => i + 1).map((n) => (
+                <div key={n} className="h-72 rounded-xl bg-white/80 animate-pulse border border-[#E6E0D2]" />
+              ))}
+            </div>
+          ) : filteredProducts.length === 0 ? (
+            <div className="text-center py-16 bg-white rounded-2xl p-8 border border-[#E6E0D2] shadow-sm text-[#0F172A]">
+              <Shirt className="w-10 h-10 text-[#0A463E]/50 mx-auto mb-3" />
+              <h3 className="text-base font-bold text-[#0F172A]">No T-shirts match your filter</h3>
+              <p className="text-xs text-[#475569] mt-1 max-w-sm mx-auto">
+                Try selecting another category or size, or reset search parameters.
+              </p>
+              <button
+                onClick={() => { setActiveCategory('ALL'); setSelectedSize('ALL'); setSearchQuery(''); }}
+                className="mt-4 px-5 py-2 bg-[#0A463E] text-white font-bold text-xs rounded-full shadow-sm hover:bg-[#073630] transition"
+              >
+                Reset Filters
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+                {pagedProducts.map((p) => (
+                  <ProductCard key={p.id} product={p} />
+                ))}
+              </div>
+              <Pagination
+                currentPage={page}
+                totalItems={filteredProducts.length}
+                pageSize={pageSize}
+                onPageChange={(nextPage) => {
+                  setPage(nextPage);
+                  gridRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+              />
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

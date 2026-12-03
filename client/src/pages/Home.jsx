@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ShieldCheck, Box, RefreshCcw, Sparkles, Shirt, Award, Search } from 'lucide-react';
 import ProductCard from '../components/storefront/ProductCard';
 import InstagramGallery from '../components/storefront/InstagramGallery';
+import Pagination, { useResponsivePageSize } from '../components/common/Pagination';
 import { useSettings } from '../context/SettingsContext';
 
 export default function Home() {
@@ -11,6 +12,22 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [activeFilter, setActiveFilter] = useState('ALL'); // 'ALL' | 'nanova_tees' | 'surprise_nanova'
   const [searchTerm, setSearchTerm] = useState('');
+
+  // Independent pagination states per section (Desktop: 5 cols x 2 rows = 10, Mobile: 2 cols x 3 rows = 6)
+  const pageSize = useResponsivePageSize();
+  const [teesPage, setTeesPage] = useState(1);
+  const [giftsPage, setGiftsPage] = useState(1);
+  const [filteredPage, setFilteredPage] = useState(1);
+
+  const teesSectionRef = useRef(null);
+  const giftsSectionRef = useRef(null);
+  const filteredSectionRef = useRef(null);
+
+  useEffect(() => {
+    setFilteredPage(1);
+    setTeesPage(1);
+    setGiftsPage(1);
+  }, [activeFilter, searchTerm, pageSize]);
 
   useEffect(() => {
     fetch('/api/products')
@@ -41,6 +58,22 @@ export default function Home() {
     if (activeFilter === 'surprise_nanova') return (p.brand_code === 'surprise_nanova' || p.brand_id === 2) && matchesSearch(p);
     return matchesSearch(p);
   });
+
+  const paginate = (list, page) => {
+    const start = (page - 1) * pageSize;
+    return list.slice(start, start + pageSize);
+  };
+
+  const pagedTees = paginate(teesProducts, teesPage);
+  const pagedGifts = paginate(giftsProducts, giftsPage);
+  const pagedCombined = paginate(combinedProducts, filteredPage);
+
+  const handlePageChange = (setter, ref) => (newPage) => {
+    setter(newPage);
+    if (ref?.current) {
+      ref.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
   return (
     <div className="min-h-screen transition-colors">
@@ -129,15 +162,15 @@ export default function Home() {
       {loading ? (
         <section className="py-8">
           <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
-              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+              {Array.from({ length: pageSize }, (_, i) => i + 1).map((n) => (
                 <div key={n} className="h-72 rounded-xl bg-white/80 animate-pulse border border-[#E6E0D2]" />
               ))}
             </div>
           </div>
         </section>
       ) : activeFilter !== 'ALL' || searchTerm.trim() ? (
-        <section className="py-8">
+        <section ref={filteredSectionRef} className="py-8 scroll-mt-24">
           <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
             {combinedProducts.length === 0 ? (
               <div className="text-center py-14 bg-white rounded-2xl border border-dashed border-[#D8D0BE] px-4 shadow-xs">
@@ -150,18 +183,26 @@ export default function Home() {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
-                {combinedProducts.map((prod) => (
-                  <ProductCard key={prod.id} product={prod} />
-                ))}
-              </div>
+              <>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+                  {pagedCombined.map((prod) => (
+                    <ProductCard key={prod.id} product={prod} />
+                  ))}
+                </div>
+                <Pagination
+                  currentPage={filteredPage}
+                  totalItems={combinedProducts.length}
+                  pageSize={pageSize}
+                  onPageChange={handlePageChange(setFilteredPage, filteredSectionRef)}
+                />
+              </>
             )}
           </div>
         </section>
       ) : (
         <>
-          {/* Streetwear Drop: 5 in a Row */}
-          <section className="py-7 sm:py-9">
+          {/* Streetwear Drop: Desktop 5x2 (10) / Mobile 2x3 (6) + Pagination */}
+          <section ref={teesSectionRef} className="py-7 sm:py-9 scroll-mt-24">
             <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-5 gap-2">
                 <div>
@@ -189,17 +230,25 @@ export default function Home() {
                   <p className="text-[11px] text-[#64748B] mt-1">Ready for your product entries via Admin.</p>
                 </div>
               ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
-                  {teesProducts.map((prod) => (
-                    <ProductCard key={prod.id} product={prod} />
-                  ))}
-                </div>
+                <>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+                    {pagedTees.map((prod) => (
+                      <ProductCard key={prod.id} product={prod} />
+                    ))}
+                  </div>
+                  <Pagination
+                    currentPage={teesPage}
+                    totalItems={teesProducts.length}
+                    pageSize={pageSize}
+                    onPageChange={handlePageChange(setTeesPage, teesSectionRef)}
+                  />
+                </>
               )}
             </div>
           </section>
 
-          {/* Curated Gifts: 5 in a Row */}
-          <section className="py-7 sm:py-9 border-t border-[#E6E0D2]">
+          {/* Curated Gifts: Desktop 5x2 (10) / Mobile 2x3 (6) + Pagination */}
+          <section ref={giftsSectionRef} className="py-7 sm:py-9 border-t border-[#E6E0D2] scroll-mt-24">
             <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-5 gap-2">
                 <div>
@@ -227,11 +276,19 @@ export default function Home() {
                   <p className="text-[11px] text-[#64748B] mt-1">Ready for your custom gift items via Admin.</p>
                 </div>
               ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
-                  {giftsProducts.map((prod) => (
-                    <ProductCard key={prod.id} product={prod} />
-                  ))}
-                </div>
+                <>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+                    {pagedGifts.map((prod) => (
+                      <ProductCard key={prod.id} product={prod} />
+                    ))}
+                  </div>
+                  <Pagination
+                    currentPage={giftsPage}
+                    totalItems={giftsProducts.length}
+                    pageSize={pageSize}
+                    onPageChange={handlePageChange(setGiftsPage, giftsSectionRef)}
+                  />
+                </>
               )}
             </div>
           </section>
