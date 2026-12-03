@@ -15,12 +15,12 @@ export default function Footer() {
 
   return (
     <footer className="relative overflow-hidden bg-[#F4F1E8] border-t border-[#E4DEC9] text-[#475569] text-xs mt-16 transition-colors">
-      {/* Subtle Logo Watermark in Footer Empty Space */}
+      {/* Rich Emerald-Gold Logo Watermark in Footer Empty Space */}
       <img
-        src="/logo-gold-symbol.svg"
+        src="/logo-emerald-symbol.svg"
         alt=""
         aria-hidden="true"
-        className="pointer-events-none select-none absolute -right-10 -bottom-10 w-64 h-64 opacity-[0.045]"
+        className="pointer-events-none select-none absolute -right-6 -bottom-6 w-56 h-56 opacity-[0.14]"
       />
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">

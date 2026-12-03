@@ -60,18 +60,18 @@ export default function App() {
         <div className="absolute -top-32 left-1/4 w-[650px] h-[650px] bg-gradient-to-br from-[#0A463E]/6 via-[#0A463E]/3 to-transparent rounded-full blur-3xl transform -translate-x-1/2" />
         <div className="absolute top-20 right-10 w-[600px] h-[600px] bg-gradient-to-bl from-[#B58E2B]/8 via-amber-500/4 to-transparent rounded-full blur-3xl" />
         <div className="absolute top-2/3 left-10 w-[550px] h-[550px] bg-gradient-to-tr from-[#0A463E]/5 to-transparent rounded-full blur-3xl" />
-        {/* Faint Brand Logo Watermarks Filling Background Open Spaces */}
+        {/* Richer Brand Logo Watermarks Filling Background Open Spaces */}
         <img
-          src="/logo-gold-symbol.svg"
+          src="/logo-emerald-symbol.svg"
           alt=""
           aria-hidden="true"
-          className="hidden lg:block absolute top-28 right-8 w-56 h-56 opacity-[0.04] rotate-12 select-none"
+          className="hidden lg:block absolute top-28 right-8 w-52 h-52 opacity-[0.11] rotate-12 select-none"
         />
         <img
-          src="/logo-symbol.svg"
+          src="/logo-emerald-symbol.svg"
           alt=""
           aria-hidden="true"
-          className="hidden lg:block absolute bottom-32 left-8 w-48 h-48 opacity-[0.03] -rotate-12 select-none"
+          className="hidden lg:block absolute bottom-32 left-8 w-44 h-44 opacity-[0.11] -rotate-12 select-none"
         />
       </div>
 

@@ -47,78 +47,78 @@ export default function Home() {
       {/* ========================================================== */}
       {/* TOP DIRECT COLLECTION HEADER + FILTER BAR (NO DUAL EXPLORE) */}
       {/* ========================================================== */}
-      <section className="relative pt-5 pb-4 sm:pt-7 sm:pb-6 border-b border-[#E6E0D2] bg-white/60 backdrop-blur-sm overflow-hidden">
-        {/* Decorative Nanova Logo Filling Top Header Space */}
+      <section className="relative pt-5 pb-4 sm:pt-7 sm:pb-6 border-b border-[#E6E0D2] bg-white/75 backdrop-blur-sm overflow-hidden">
+        {/* Crisp Darker Emerald-Gold Nanova Logo Filling Open Right Space */}
         <img
-          src="/logo-gold-symbol.svg"
+          src="/logo-emerald-symbol.svg"
           alt=""
           aria-hidden="true"
-          className="hidden md:block pointer-events-none select-none absolute -top-4 right-10 w-36 h-36 opacity-[0.07]"
+          className="hidden md:block pointer-events-none select-none absolute -top-2 right-8 w-28 h-28 opacity-[0.18] drop-shadow-sm"
         />
 
         <div className="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 space-y-4">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex items-center gap-3.5">
-              <div className="hidden sm:flex w-12 h-12 rounded-2xl bg-[#0A0A0D] p-2 border-2 border-[#B58E2B]/60 shadow-md items-center justify-center flex-shrink-0">
-                <img src="/images/nanova-symbol.png" alt="NANOVA Emblem" className="w-full h-full object-contain" />
-              </div>
-              <div>
-                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black font-syne text-[#0F172A] tracking-tight">
-                  Our <span className="emerald-gold-text">Collection</span>
-                </h1>
-                <p className="text-xs sm:text-sm text-[#475569] mt-0.5">
-                  Explore {teesBrand.name} streetwear &amp; {giftsBrand.name} personalized gifts crafted for every occasion.
-                </p>
-              </div>
+          <div className="flex items-center gap-3.5 md:pr-32">
+            <div className="hidden sm:flex w-12 h-12 rounded-2xl bg-[#0A0A0D] p-2 border-2 border-[#B58E2B]/70 shadow-md items-center justify-center flex-shrink-0">
+              <img src="/images/nanova-symbol.png" alt="NANOVA Emblem" className="w-full h-full object-contain" />
+            </div>
+            <div className="min-w-0">
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black font-syne text-[#0F172A] tracking-tight">
+                Our <span className="emerald-gold-text">Collection</span>
+              </h1>
+              <p className="text-xs sm:text-sm text-[#475569] mt-0.5">
+                Explore {teesBrand.name} streetwear &amp; {giftsBrand.name} personalized gifts crafted for every occasion.
+              </p>
+            </div>
+          </div>
+
+          {/* Balanced Controls Row: Filter Pills Left + Wide Search Bar Right (Away from Logos) */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div className="flex items-center gap-2 overflow-x-auto pb-0.5 scrollbar-none">
+              <button
+                onClick={() => setActiveFilter('ALL')}
+                className={`px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition shadow-xs flex-shrink-0 border ${
+                  activeFilter === 'ALL'
+                    ? 'bg-[#0A463E] text-white border-[#0A463E]'
+                    : 'bg-white text-[#0F172A] border-[#E6E0D2] hover:border-[#0A463E] hover:text-[#0A463E]'
+                }`}
+              >
+                All Collections ({products.length})
+              </button>
+              <button
+                onClick={() => setActiveFilter('nanova_tees')}
+                className={`flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition shadow-xs flex-shrink-0 border ${
+                  activeFilter === 'nanova_tees'
+                    ? 'bg-[#0A463E] text-white border-[#0A463E]'
+                    : 'bg-white text-[#0F172A] border-[#E6E0D2] hover:border-[#0A463E] hover:text-[#0A463E]'
+                }`}
+              >
+                <Shirt className="w-3.5 h-3.5" />
+                <span>{teesBrand.name}</span>
+              </button>
+              <button
+                onClick={() => setActiveFilter('surprise_nanova')}
+                className={`flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition shadow-xs flex-shrink-0 border ${
+                  activeFilter === 'surprise_nanova'
+                    ? 'bg-gradient-to-r from-[#0A463E] to-[#B58E2B] text-white border-transparent'
+                    : 'bg-white text-[#0F172A] border-[#E6E0D2] hover:border-[#B58E2B] hover:text-[#9A7418]'
+                }`}
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>{giftsBrand.name}</span>
+              </button>
             </div>
 
-            {/* Search Box */}
-            <div className="relative w-full md:w-72 flex-shrink-0">
-              <Search className="w-4 h-4 absolute left-3 top-2.5 text-[#0A463E]" />
+            {/* Search Box nicely filling right control slot with zero logo crowding */}
+            <div className="relative w-full md:w-80 lg:w-96 flex-shrink-0">
+              <Search className="w-4 h-4 absolute left-3.5 top-2.5 text-[#0A463E]" />
               <input
                 type="text"
                 placeholder="Search tees, mugs, gifts..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full store-input pl-9 pr-3 py-2 text-xs rounded-full shadow-xs"
+                className="w-full store-input pl-10 pr-4 py-2 text-xs rounded-full shadow-xs"
               />
             </div>
-          </div>
-
-          {/* Filter Pills Strip (Matching Reference Emerald Pill Style) */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-0.5 scrollbar-none">
-            <button
-              onClick={() => setActiveFilter('ALL')}
-              className={`px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition shadow-xs flex-shrink-0 border ${
-                activeFilter === 'ALL'
-                  ? 'bg-[#0A463E] text-white border-[#0A463E]'
-                  : 'bg-white text-[#0F172A] border-[#E6E0D2] hover:border-[#0A463E] hover:text-[#0A463E]'
-              }`}
-            >
-              All Collections ({products.length})
-            </button>
-            <button
-              onClick={() => setActiveFilter('nanova_tees')}
-              className={`flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition shadow-xs flex-shrink-0 border ${
-                activeFilter === 'nanova_tees'
-                  ? 'bg-[#0A463E] text-white border-[#0A463E]'
-                  : 'bg-white text-[#0F172A] border-[#E6E0D2] hover:border-[#0A463E] hover:text-[#0A463E]'
-              }`}
-            >
-              <Shirt className="w-3.5 h-3.5" />
-              <span>{teesBrand.name}</span>
-            </button>
-            <button
-              onClick={() => setActiveFilter('surprise_nanova')}
-              className={`flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition shadow-xs flex-shrink-0 border ${
-                activeFilter === 'surprise_nanova'
-                  ? 'bg-gradient-to-r from-[#0A463E] to-[#B58E2B] text-white border-transparent'
-                  : 'bg-white text-[#0F172A] border-[#E6E0D2] hover:border-[#B58E2B] hover:text-[#9A7418]'
-              }`}
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>{giftsBrand.name}</span>
-            </button>
           </div>
         </div>
       </section>
@@ -243,10 +243,10 @@ export default function Home() {
       {/* ========================================================== */}
       <section className="py-12 sm:py-16 border-t border-[#E6E0D2] relative overflow-hidden">
         <img
-          src="/logo-symbol.svg"
+          src="/logo-emerald-symbol.svg"
           alt=""
           aria-hidden="true"
-          className="hidden lg:block pointer-events-none select-none absolute -left-8 top-6 w-40 h-40 opacity-[0.035]"
+          className="hidden lg:block pointer-events-none select-none absolute -left-4 top-6 w-36 h-36 opacity-[0.14]"
         />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="text-center max-w-2xl mx-auto mb-10 space-y-2">

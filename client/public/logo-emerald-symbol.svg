@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+  <defs>
+    <linearGradient id="emeraldDark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0A463E" />
+      <stop offset="55%" stop-color="#0F172A" />
+      <stop offset="100%" stop-color="#062B26" />
+    </linearGradient>
+    <linearGradient id="richGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#D4AF37" />
+      <stop offset="50%" stop-color="#B58E2B" />
+      <stop offset="100%" stop-color="#785A12" />
+    </linearGradient>
+  </defs>
+  <!-- Crisp Dark Emerald & Rich Gold Geometric N Symbol -->
+  <polygon points="18,15 38,15 38,85 18,85" fill="url(#emeraldDark)" />
+  <polygon points="38,15 82,85 62,85 18,15" fill="url(#richGold)" />
+  <polygon points="62,15 82,15 82,85 62,85" fill="url(#emeraldDark)" />
+  <polygon points="38,15 54,42 38,50" fill="#0A463E" opacity="0.7" />
+  <polygon points="62,85 46,58 62,50" fill="#785A12" opacity="0.65" />
+</svg>

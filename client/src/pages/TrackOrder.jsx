@@ -49,7 +49,24 @@ export default function TrackOrder() {
   };
 
   const statuses = ['NEW', 'CONFIRMED', 'PROCESSING', 'READY_TO_SHIP', 'SHIPPED', 'DELIVERED'];
-  const currentStepIndex = order ? statuses.indexOf(order.order_status) : -1;
+  const statusStepMap = {
+    NEW: 0,
+    PENDING: 0,
+    CONFIRMED: 1,
+    PROCESSING: 2,
+    PACKED: 2,
+    READY_TO_SHIP: 3,
+    SHIPPED: 4,
+    DISPATCHED: 4,
+    DELIVERED: 5,
+    COMPLETED: 5
+  };
+  const normalizedStatus = order
+    ? String(order.order_status || 'NEW').trim().toUpperCase().replace(/[\s-]+/g, '_')
+    : '';
+  const currentStepIndex = order
+    ? (statusStepMap[normalizedStatus] ?? (statuses.includes(normalizedStatus) ? statuses.indexOf(normalizedStatus) : 0))
+    : -1;
 
   return (
     <div className="min-h-screen py-12 bg-transparent text-[#0F172A] transition-colors">
@@ -158,6 +175,7 @@ export default function TrackOrder() {
                   {statuses.map((st, idx) => {
                     const isDone = idx <= currentStepIndex;
                     const isCurrent = idx === currentStepIndex;
+                    const displayLabel = idx === 5 && normalizedStatus === 'COMPLETED' ? 'COMPLETED' : st.replace(/_/g, ' ');
                     return (
                       <div
                         key={st}
@@ -170,10 +188,10 @@ export default function TrackOrder() {
                         }`}
                       >
                         <span className="text-[10px] font-extrabold uppercase block tracking-wider">
-                          {st.replace(/_/g, ' ')}
+                          {displayLabel}
                         </span>
                         <span className="text-[10px] mt-1 block">
-                          {isCurrent ? 'Current' : isDone ? 'Done' : 'Upcoming'}
+                          {isCurrent ? (normalizedStatus === 'COMPLETED' || normalizedStatus === 'DELIVERED' ? 'Completed' : 'Current') : isDone ? 'Done' : 'Upcoming'}
                         </span>
                       </div>
                     );

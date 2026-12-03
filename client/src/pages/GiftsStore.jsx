@@ -49,10 +49,10 @@ export default function GiftsStore() {
         {/* Luxury Ivory Banner with Logo Emblem */}
         <div className="relative rounded-2xl p-5 sm:p-8 overflow-hidden bg-white border border-[#E6E0D2] shadow-sm text-[#0F172A]">
           <img
-            src="/logo-gold-symbol.svg"
+            src="/logo-emerald-symbol.svg"
             alt=""
             aria-hidden="true"
-            className="hidden sm:block pointer-events-none select-none absolute right-6 top-1/2 -translate-y-1/2 w-36 h-36 opacity-[0.1]"
+            className="hidden sm:block pointer-events-none select-none absolute right-6 top-1/2 -translate-y-1/2 w-32 h-32 opacity-[0.2]"
           />
           <div className="max-w-2xl space-y-2 relative z-10">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FEF8EC] border border-[#B58E2B]/30 text-[10px] sm:text-xs font-extrabold uppercase tracking-wider text-[#9A7418]">
