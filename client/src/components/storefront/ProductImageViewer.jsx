@@ -1,10 +1,6 @@
 import React, { useState } from 'react';
-import { ZoomIn, Eye, Sparkles, Shirt, FlipHorizontal, Check } from 'lucide-react';
+import { ZoomIn, Sparkles, Shirt, FlipHorizontal } from 'lucide-react';
 
-/**
- * High-Definition Real Product Image Viewer
- * Provides smooth zoom, front/back view toggle, thumbnail gallery, and full-resolution inspection.
- */
 export default function ProductImageViewer({
   frontImage,
   backImage,
@@ -30,21 +26,21 @@ export default function ProductImageViewer({
   };
 
   return (
-    <div className="relative w-full bg-[#111116] rounded-3xl border border-zinc-800 p-4 sm:p-6 overflow-hidden shadow-2xl space-y-4">
+    <div className="relative w-full bg-white rounded-3xl border border-[#E6E0D2] p-4 sm:p-6 overflow-hidden shadow-sm space-y-4">
       {/* Top Floating Badges */}
       <div className="flex flex-wrap items-center justify-between gap-2 z-10">
         <div className="flex items-center gap-2">
-          <span className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-bold bg-black/80 backdrop-blur-md text-zinc-200 border border-zinc-700/80 shadow-md">
+          <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-bold bg-[#FAF8F2] text-[#0F172A] border border-[#E6E0D2]">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
             <span>HD Studio Photography</span>
           </span>
           {isTees ? (
-            <span className="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-zinc-800/90 text-zinc-300 border border-zinc-700">
+            <span className="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold bg-[#EFF5F4] text-[#0A463E] border border-[#0A463E]/15">
               <Shirt className="w-3.5 h-3.5" /> 100% Real Garment
             </span>
           ) : (
-            <span className="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-950/80 text-amber-300 border border-amber-800/60">
-              <Sparkles className="w-3.5 h-3.5 text-amber-400" /> Handcrafted Gift
+            <span className="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold bg-[#FEF8EC] text-[#9A7418] border border-[#B58E2B]/30">
+              <Sparkles className="w-3.5 h-3.5 text-[#B58E2B]" /> Handcrafted Gift
             </span>
           )}
         </div>
@@ -52,7 +48,7 @@ export default function ProductImageViewer({
         {hasBackImage && (
           <button
             onClick={() => setActiveImage(activeImage === frontImage ? backImage : frontImage)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-white hover:bg-zinc-200 text-black transition active:scale-95 shadow-md"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-[#0A463E] hover:bg-[#073630] text-white transition active:scale-95 shadow-sm"
             title="Switch Front and Back views"
           >
             <FlipHorizontal className="w-3.5 h-3.5" />
@@ -61,9 +57,9 @@ export default function ProductImageViewer({
         )}
       </div>
 
-      {/* Main Image Display Box with Interactive Zoom (Desktop hover only so mobile tap doesn't stick zoomed) */}
+      {/* Main Image Display Box */}
       <div
-        className="relative aspect-square sm:aspect-[4/5] max-h-[420px] sm:max-h-[580px] w-full rounded-2xl overflow-hidden bg-[#181822] border border-zinc-800/80 flex items-center justify-center sm:cursor-crosshair group"
+        className="relative aspect-square sm:aspect-[4/5] max-h-[420px] sm:max-h-[540px] w-full rounded-2xl overflow-hidden bg-[#FAF8F2] border border-[#E6E0D2] flex items-center justify-center sm:cursor-crosshair group"
         onMouseEnter={() => {
           if (typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches) {
             setIsZoomed(true);
@@ -78,39 +74,33 @@ export default function ProductImageViewer({
           className={`w-full h-full object-contain p-2 sm:p-4 transition-transform duration-200 ease-out ${
             isZoomed ? 'scale-150' : 'scale-100'
           }`}
-          style={
-            isZoomed
-              ? {
-                  transformOrigin: `${mousePos.x}% ${mousePos.y}%`
-                }
-              : undefined
-          }
+          style={isZoomed ? { transformOrigin: `${mousePos.x}% ${mousePos.y}%` } : undefined}
         />
 
-        {/* Hover Hint Overlay (Desktop only) */}
-        <div className="hidden sm:flex absolute bottom-3 right-3 bg-black/75 backdrop-blur-md px-2.5 py-1 rounded-lg border border-zinc-700/80 text-[10px] font-semibold text-zinc-300 pointer-events-none items-center gap-1 opacity-80 group-hover:opacity-100 transition">
-          <ZoomIn className="w-3 h-3 text-cyan-400" />
+        {/* Hover Hint Overlay */}
+        <div className="hidden sm:flex absolute bottom-3 right-3 bg-white/90 backdrop-blur-md px-2.5 py-1 rounded-lg border border-[#E6E0D2] text-[10px] font-bold text-[#0F172A] pointer-events-none items-center gap-1 shadow-xs">
+          <ZoomIn className="w-3 h-3 text-[#0A463E]" />
           <span>Hover to Zoom In</span>
         </div>
       </div>
 
       {/* Thumbnails Gallery Row */}
       {imagesList.length > 1 && (
-        <div className="flex items-center gap-3 pt-2">
+        <div className="flex items-center gap-3 pt-1">
           {imagesList.map((item, idx) => {
             const isSelected = activeImage === item.url;
             return (
               <button
                 key={idx}
                 onClick={() => setActiveImage(item.url)}
-                className={`relative w-20 h-24 rounded-xl overflow-hidden bg-[#181822] border transition transform active:scale-95 p-1 ${
+                className={`relative w-20 h-24 rounded-xl overflow-hidden bg-[#FAF8F2] border transition transform active:scale-95 p-1 ${
                   isSelected
-                    ? 'border-white ring-2 ring-white/60 shadow-lg scale-105'
-                    : 'border-zinc-800 hover:border-zinc-600 opacity-70 hover:opacity-100'
+                    ? 'border-[#0A463E] ring-2 ring-[#0A463E]/30 shadow-md scale-105'
+                    : 'border-[#E6E0D2] hover:border-[#0A463E]/50 opacity-75 hover:opacity-100'
                 }`}
               >
                 <img src={item.url} alt={item.label} className="w-full h-full object-contain" />
-                <span className="absolute bottom-1 inset-x-1 bg-black/80 text-[9px] font-bold text-center py-0.5 rounded text-zinc-200">
+                <span className="absolute bottom-1 inset-x-1 bg-[#0F172A]/85 text-[9px] font-bold text-center py-0.5 rounded text-white">
                   {item.label}
                 </span>
               </button>

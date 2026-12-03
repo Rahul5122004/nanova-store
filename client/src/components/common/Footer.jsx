@@ -14,170 +14,198 @@ export default function Footer() {
   const giftsWaDigits = cleanPhone(giftsBrand.whatsapp) || giftsPhoneDigits;
 
   return (
-    <footer className="bg-[#08080c] border-t border-zinc-800 text-zinc-400 text-xs mt-24 transition-colors">
-      {/* Brand Cards Grid */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
+    <footer className="relative overflow-hidden bg-[#F4F1E8] border-t border-[#E4DEC9] text-[#475569] text-xs mt-16 transition-colors">
+      {/* Subtle Logo Watermark in Footer Empty Space */}
+      <img
+        src="/logo-gold-symbol.svg"
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute -right-10 -bottom-10 w-64 h-64 opacity-[0.045]"
+      />
+
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-10">
           {/* Col 1: Brand Master Identity */}
           <div className="lg:col-span-1 space-y-4">
-            <Logo variant="unified" size="large" />
-            <p className="text-zinc-400 leading-relaxed text-xs">
+            <Logo variant="unified" size="large" tone="light" />
+            <p className="text-[#475569] leading-relaxed text-xs">
               {footerAboutText}
             </p>
-            <div className="pt-2 flex items-center gap-2 text-zinc-400 text-[11px]">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <div className="pt-1 flex items-center gap-2 text-[#0A463E] font-semibold text-[11px]">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
               <span>All systems fully operational</span>
+            </div>
+
+            {/* Circular Brand Logo Emblem Showcase in Sidebar Space */}
+            <div className="pt-2 flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-full bg-[#0A0A0D] p-1.5 border border-[#B58E2B]/60 shadow-sm flex items-center justify-center">
+                <img src="/images/nanova-symbol.png" alt="Nanova Badge" className="w-full h-full object-contain" />
+              </div>
+              <span className="text-[11px] font-bold text-[#0F172A]">Official Nanova Enterprises</span>
             </div>
           </div>
 
-          {/* Col 2: Business 1: NANOVA TEES (Interior Dark Component) */}
-          <div className="bg-[#101017] p-5 rounded-2xl border border-zinc-800 space-y-3.5 shadow-xl text-white">
-            <div className="flex items-center gap-2">
-              <div className="p-2 rounded-xl bg-zinc-900 border border-zinc-700 text-white shadow-sm">
+          {/* Col 2: Business 1: NANOVA TEES */}
+          <div className="bg-white p-5 rounded-2xl border border-[#E6E0D2] space-y-3.5 shadow-sm text-[#0F172A]">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 rounded-xl bg-[#EFF5F4] border border-[#0A463E]/15 text-[#0A463E] shadow-xs">
                 <Shirt className="w-4 h-4" />
               </div>
               <div>
-                <h4 className="font-syne font-bold text-white text-sm">{teesBrand.name}</h4>
-                <p className="text-[10px] uppercase tracking-wider text-zinc-400 font-bold">{teesBrand.tagline}</p>
+                <h4 className="font-syne font-bold text-[#0A463E] text-sm">{teesBrand.name}</h4>
+                <p className="text-[10px] uppercase tracking-wider text-[#B58E2B] font-bold">{teesBrand.tagline}</p>
               </div>
             </div>
-            <p className="text-[11px] text-zinc-300">
+            <p className="text-[11px] text-[#475569]">
               Heavyweight 240+ GSM dropped shoulder streetwear, custom graphics &amp; high-density puff prints.
             </p>
-            <div className="pt-2 border-t border-zinc-800 space-y-2">
+            <div className="pt-2.5 border-t border-[#EAE4D6] space-y-2.5">
               <a
                 href={`tel:${teesPhoneDigits}`}
-                className="flex items-center justify-between text-zinc-300 hover:text-white transition group"
+                className="flex items-center justify-between text-[#0F172A] hover:text-[#0A463E] transition group"
               >
                 <span className="flex items-center gap-2">
-                  <Phone className="w-3.5 h-3.5 text-zinc-400" />
-                  <span className="font-semibold text-white">{teesBrand.phone}</span>
+                  <span className="w-7 h-7 rounded-full bg-[#EFF5F4] text-[#0A463E] flex items-center justify-center">
+                    <Phone className="w-3.5 h-3.5" />
+                  </span>
+                  <span className="font-bold">{teesBrand.phone}</span>
                 </span>
-                <span className="text-[10px] text-zinc-400 group-hover:text-white">Call Now</span>
+                <span className="text-[10px] font-bold text-[#0A463E] group-hover:underline">Call Now</span>
               </a>
               <a
                 href={`https://wa.me/91${teesWaDigits}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-between text-emerald-400 hover:text-emerald-300 transition font-medium"
+                className="flex items-center justify-between text-[#0F172A] hover:text-[#16A34A] transition font-semibold"
               >
                 <span className="flex items-center gap-2">
-                  <MessageCircle className="w-3.5 h-3.5" />
+                  <span className="w-7 h-7 rounded-full bg-[#25D366] text-white flex items-center justify-center shadow-sm">
+                    <MessageCircle className="w-3.5 h-3.5" />
+                  </span>
                   <span>WhatsApp Chat</span>
                 </span>
-                <ArrowUpRight className="w-3 h-3" />
+                <ArrowUpRight className="w-3.5 h-3.5 text-[#16A34A]" />
               </a>
             </div>
           </div>
 
-          {/* Col 3: Business 2: SURPRISE NANOVA (Interior Dark Component) */}
-          <div className="bg-gradient-to-b from-[#18111e] to-[#0f0b14] p-5 rounded-2xl border border-amber-900/50 space-y-3.5 shadow-xl text-white">
-            <div className="flex items-center gap-2">
-              <div className="p-2 rounded-xl bg-amber-950/60 border border-amber-700/60 text-amber-300 shadow-sm">
+          {/* Col 3: Business 2: SURPRISE NANOVA */}
+          <div className="bg-white p-5 rounded-2xl border border-[#E6E0D2] space-y-3.5 shadow-sm text-[#0F172A]">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 rounded-xl bg-[#FEF8EC] border border-[#B58E2B]/30 text-[#B58E2B] shadow-xs">
                 <Sparkles className="w-4 h-4" />
               </div>
               <div>
-                <h4 className="font-outfit font-bold text-amber-200 text-sm">{giftsBrand.name}</h4>
-                <p className="text-[10px] uppercase tracking-wider text-amber-400 font-bold">{giftsBrand.tagline}</p>
+                <h4 className="font-outfit font-bold text-[#0A463E] text-sm">{giftsBrand.name}</h4>
+                <p className="text-[10px] uppercase tracking-wider text-[#B58E2B] font-bold">{giftsBrand.tagline}</p>
               </div>
             </div>
-            <p className="text-[11px] text-zinc-300">
+            <p className="text-[11px] text-[#475569]">
               Personalized celebration hampers, couple keepsake boxes, exploding albums &amp; bespoke gifts.
             </p>
-            <div className="pt-2 border-t border-amber-900/40 space-y-2">
+            <div className="pt-2.5 border-t border-[#EAE4D6] space-y-2.5">
               <a
                 href={`tel:${giftsPhoneDigits}`}
-                className="flex items-center justify-between text-zinc-300 hover:text-white transition group"
+                className="flex items-center justify-between text-[#0F172A] hover:text-[#0A463E] transition group"
               >
                 <span className="flex items-center gap-2">
-                  <Phone className="w-3.5 h-3.5 text-amber-400" />
-                  <span className="font-semibold text-white">{giftsBrand.phone}</span>
+                  <span className="w-7 h-7 rounded-full bg-[#FEF8EC] text-[#B58E2B] flex items-center justify-center">
+                    <Phone className="w-3.5 h-3.5" />
+                  </span>
+                  <span className="font-bold">{giftsBrand.phone}</span>
                 </span>
-                <span className="text-[10px] text-zinc-400 group-hover:text-white">Call Now</span>
+                <span className="text-[10px] font-bold text-[#0A463E] group-hover:underline">Call Now</span>
               </a>
               <a
                 href={`https://wa.me/91${giftsWaDigits}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-between text-emerald-400 hover:text-emerald-300 transition font-medium"
+                className="flex items-center justify-between text-[#0F172A] hover:text-[#16A34A] transition font-semibold"
               >
                 <span className="flex items-center gap-2">
-                  <MessageCircle className="w-3.5 h-3.5" />
+                  <span className="w-7 h-7 rounded-full bg-[#25D366] text-white flex items-center justify-center shadow-sm">
+                    <MessageCircle className="w-3.5 h-3.5" />
+                  </span>
                   <span>WhatsApp Chat</span>
                 </span>
-                <ArrowUpRight className="w-3 h-3" />
+                <ArrowUpRight className="w-3.5 h-3.5 text-[#16A34A]" />
               </a>
             </div>
           </div>
 
-          {/* Col 4: Official Social & Quick Links */}
-          <div className="space-y-3.5">
-            <h4 className="font-bold text-white text-sm">Official Social Hub</h4>
-            
-            {/* Nanova Tees Instagram */}
-            <a
-              href={teesBrand.instagram_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2.5 p-2.5 rounded-xl bg-[#101017] border border-zinc-800 hover:border-zinc-600 text-zinc-300 hover:text-white transition group shadow-sm"
-            >
-              <div className="p-1.5 rounded-lg bg-zinc-800 text-white shadow-sm">
-                <Instagram className="w-3.5 h-3.5" />
-              </div>
-              <div className="flex flex-col min-w-0">
-                <span className="font-bold text-xs truncate text-white">{teesBrand.instagram_handle}</span>
-                <span className="text-[10px] text-zinc-400">T-Shirts Official Instagram</span>
-              </div>
-              <ArrowUpRight className="w-3.5 h-3.5 text-zinc-400 group-hover:text-white ml-auto" />
-            </a>
+          {/* Col 4: Connect With Nanova (App-Style Circular Social Icons & Quick Navigation) */}
+          <div className="space-y-4">
+            <h4 className="font-extrabold uppercase tracking-wider text-[#0F172A] text-xs">
+              Connect With Nanova
+            </h4>
 
-            {/* Surprise Nanova Instagram */}
-            <a
-              href={giftsBrand.instagram_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2.5 p-2.5 rounded-xl bg-[#18111e] border border-amber-900/60 hover:border-amber-600 text-zinc-300 hover:text-white transition group shadow-sm"
-            >
-              <div className="p-1.5 rounded-lg bg-gradient-to-tr from-amber-500 via-pink-600 to-purple-600 text-white shadow-sm">
-                <Instagram className="w-3.5 h-3.5" />
-              </div>
-              <div className="flex flex-col min-w-0">
-                <span className="font-bold text-xs truncate text-amber-300">{giftsBrand.instagram_handle}</span>
-                <span className="text-[10px] text-zinc-400">Gifts Official Instagram</span>
-              </div>
-              <ArrowUpRight className="w-3.5 h-3.5 text-amber-400 group-hover:text-white ml-auto" />
-            </a>
+            {/* App-Style Circular Icon Row + Brand Cards */}
+            <div className="space-y-2.5">
+              {/* Nanova Tees Instagram */}
+              <a
+                href={teesBrand.instagram_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-3 p-2.5 rounded-xl bg-white border border-[#E6E0D2] hover:border-[#DD2A7B]/50 text-[#0F172A] transition group shadow-xs"
+              >
+                <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white flex items-center justify-center shadow-md flex-shrink-0">
+                  <Instagram className="w-4 h-4" />
+                </div>
+                <div className="flex flex-col min-w-0">
+                  <span className="font-bold text-xs truncate text-[#0F172A]">{teesBrand.instagram_handle}</span>
+                  <span className="text-[10px] text-[#64748B]">Nanova Tees • Instagram</span>
+                </div>
+                <ArrowUpRight className="w-3.5 h-3.5 text-[#64748B] group-hover:text-[#DD2A7B] ml-auto" />
+              </a>
 
-            <div className="pt-1 text-[11px] text-zinc-400">
-              <span className="block text-zinc-400">Official Business Email:</span>
-              <a href={`mailto:${contactEmail}`} className="font-bold text-white hover:text-amber-300 transition">
+              {/* Surprise Nanova Instagram */}
+              <a
+                href={giftsBrand.instagram_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-3 p-2.5 rounded-xl bg-white border border-[#E6E0D2] hover:border-[#DD2A7B]/50 text-[#0F172A] transition group shadow-xs"
+              >
+                <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white flex items-center justify-center shadow-md flex-shrink-0">
+                  <Instagram className="w-4 h-4" />
+                </div>
+                <div className="flex flex-col min-w-0">
+                  <span className="font-bold text-xs truncate text-[#0F172A]">{giftsBrand.instagram_handle}</span>
+                  <span className="text-[10px] text-[#64748B]">Surprise Nanova • Instagram</span>
+                </div>
+                <ArrowUpRight className="w-3.5 h-3.5 text-[#64748B] group-hover:text-[#DD2A7B] ml-auto" />
+              </a>
+            </div>
+
+            <div className="pt-1 text-[11px] text-[#475569]">
+              <span className="block text-[#64748B]">Official Business Email:</span>
+              <a href={`mailto:${contactEmail}`} className="font-bold text-[#0A463E] hover:underline transition">
                 {contactEmail}
               </a>
             </div>
 
-            <div className="space-y-1.5 text-xs pt-1 text-zinc-400 border-t border-zinc-800/80">
-              <Link to="/track-order" className="block hover:text-white transition">
+            <div className="space-y-1.5 text-xs pt-2 text-[#475569] border-t border-[#E4DEC9]">
+              <Link to="/track-order" className="block hover:text-[#0A463E] font-medium transition">
                 • Track Customer Order
               </Link>
-              <Link to="/tees" className="block hover:text-white transition">
+              <Link to="/tees" className="block hover:text-[#0A463E] font-medium transition">
                 • Nanova Tees Storefront
               </Link>
-              <Link to="/gifts" className="block hover:text-white transition">
+              <Link to="/gifts" className="block hover:text-[#0A463E] font-medium transition">
                 • Surprise Nanova Storefront
               </Link>
-              <Link to="/admin" className="block text-indigo-400 hover:text-indigo-300 font-semibold transition flex items-center gap-1 pt-1">
-                <Shield className="w-3 h-3" /> Centralized Admin Panel
+              <Link to="/admin" className="block text-[#0A463E] hover:text-[#B58E2B] font-bold transition flex items-center gap-1 pt-1">
+                <Shield className="w-3.5 h-3.5" /> Centralized Admin Panel
               </Link>
             </div>
           </div>
         </div>
 
         {/* Bottom Bar */}
-        <div className="mt-12 sm:mt-16 pt-6 sm:pt-8 border-t border-zinc-800 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 text-[11px] text-zinc-500 text-center sm:text-left">
-          <p>© {new Date().getFullYear()} NANOVA. All rights reserved. Managed by one centralized enterprise.</p>
-          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1">
-            <span>Preserving the Original N Logo Identity</span>
-            <span>Live Centralized Business Contacts</span>
+        <div className="mt-10 pt-6 border-t border-[#E4DEC9] flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-[#64748B] text-center sm:text-left">
+          <p>© {new Date().getFullYear()} NANOVA Enterprises. All rights reserved.</p>
+          <div className="flex items-center gap-2">
+            <img src="/logo-symbol.svg" alt="" aria-hidden="true" className="w-4 h-4 opacity-70" />
+            <span className="font-medium text-[#475569]">Streetwear &amp; Personalized Gifts</span>
           </div>
         </div>
       </div>

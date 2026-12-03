@@ -125,7 +125,7 @@ export default function AdminLayout({ children, activeBrand, onSelectBrand }) {
       <aside className="hidden md:flex flex-col w-64 lg:w-72 bg-[#0c0c11] border-r border-zinc-800 text-white flex-shrink-0 z-30 transition-colors shadow-2xl">
         {/* Sidebar Brand Header */}
         <div className="p-5 border-b border-zinc-800 flex items-center justify-between">
-          <Logo variant="unified" size="small" showTagline={false} />
+          <Logo variant="unified" size="small" showTagline={false} tone="dark" />
           <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-800">
             ADMIN PANEL
           </span>
@@ -380,7 +380,7 @@ export default function AdminLayout({ children, activeBrand, onSelectBrand }) {
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between pb-3 border-b border-zinc-800">
-                <Logo variant="unified" size="small" showTagline={false} />
+                <Logo variant="unified" size="small" showTagline={false} tone="dark" />
                 <button onClick={() => setMobileSidebarOpen(false)} className="p-1 text-zinc-400 hover:text-white">
                   <X className="w-5 h-5" />
                 </button>

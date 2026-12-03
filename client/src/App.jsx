@@ -54,15 +54,25 @@ export default function App() {
   const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
 
   return (
-    <div className="flex flex-col min-h-screen bg-canvas-pattern text-zinc-900 relative selection:bg-black selection:text-white">
-      {/* Subtle Ambient Dual-Brand Light Spheres (Fixed Background Design) */}
+    <div className="flex flex-col min-h-screen bg-canvas-pattern text-[#0F172A] relative selection:bg-[#0A463E] selection:text-white">
+      {/* Subtle Emerald-Gold Ambient Glows + Watermark Brand Logos in Background Space */}
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-        {/* Nanova Tees Cool Indigo/Cyan Aura Glow */}
-        <div className="absolute -top-32 left-1/4 w-[650px] h-[650px] bg-gradient-to-br from-indigo-500/5 via-sky-500/4 to-transparent rounded-full blur-3xl transform -translate-x-1/2" />
-        {/* Surprise Nanova Warm Amber/Rose Luxury Glow */}
-        <div className="absolute top-20 right-10 w-[600px] h-[600px] bg-gradient-to-bl from-amber-500/5 via-pink-500/3 to-transparent rounded-full blur-3xl" />
-        {/* Soft Ambient Lower Illuminator */}
-        <div className="absolute top-2/3 left-10 w-[550px] h-[550px] bg-gradient-to-tr from-cyan-500/4 to-transparent rounded-full blur-3xl" />
+        <div className="absolute -top-32 left-1/4 w-[650px] h-[650px] bg-gradient-to-br from-[#0A463E]/6 via-[#0A463E]/3 to-transparent rounded-full blur-3xl transform -translate-x-1/2" />
+        <div className="absolute top-20 right-10 w-[600px] h-[600px] bg-gradient-to-bl from-[#B58E2B]/8 via-amber-500/4 to-transparent rounded-full blur-3xl" />
+        <div className="absolute top-2/3 left-10 w-[550px] h-[550px] bg-gradient-to-tr from-[#0A463E]/5 to-transparent rounded-full blur-3xl" />
+        {/* Faint Brand Logo Watermarks Filling Background Open Spaces */}
+        <img
+          src="/logo-gold-symbol.svg"
+          alt=""
+          aria-hidden="true"
+          className="hidden lg:block absolute top-28 right-8 w-56 h-56 opacity-[0.04] rotate-12 select-none"
+        />
+        <img
+          src="/logo-symbol.svg"
+          alt=""
+          aria-hidden="true"
+          className="hidden lg:block absolute bottom-32 left-8 w-48 h-48 opacity-[0.03] -rotate-12 select-none"
+        />
       </div>
 
       <div className="relative z-10 flex flex-col min-h-screen">

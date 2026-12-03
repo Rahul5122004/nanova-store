@@ -1,166 +1,304 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ShieldCheck, Box, RefreshCcw, Sparkles, Shirt, Award } from 'lucide-react';
-import Hero3DScene from '../components/3d/Hero3DScene';
+import { ArrowRight, ShieldCheck, Box, RefreshCcw, Sparkles, Shirt, Award, Search } from 'lucide-react';
 import ProductCard from '../components/storefront/ProductCard';
 import InstagramGallery from '../components/storefront/InstagramGallery';
-import ContactSection from '../components/storefront/ContactSection';
 import { useSettings } from '../context/SettingsContext';
 
 export default function Home() {
   const { whyShopTitle, whyShopSubtitle, teesBrand, giftsBrand } = useSettings();
-  const [featuredProducts, setFeaturedProducts] = useState([]);
+  const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [activeFilter, setActiveFilter] = useState('ALL'); // 'ALL' | 'nanova_tees' | 'surprise_nanova'
+  const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
     fetch('/api/products')
       .then((r) => r.json())
       .then((data) => {
         if (data.success && data.products) {
-          setFeaturedProducts(data.products);
+          setProducts(data.products);
         }
       })
       .catch((e) => console.warn('[Home load error]:', e))
       .finally(() => setLoading(false));
   }, []);
 
-  const teesFeatured = featuredProducts.filter((p) => p.brand_code === 'nanova_tees' || p.brand_id === 1);
-  const giftsFeatured = featuredProducts.filter((p) => p.brand_code === 'surprise_nanova' || p.brand_id === 2);
+  const matchesSearch = (p) => {
+    if (!searchTerm.trim()) return true;
+    const q = searchTerm.trim().toLowerCase();
+    return (
+      (p.name || '').toLowerCase().includes(q) ||
+      (p.category_name || '').toLowerCase().includes(q) ||
+      (p.brand_name || '').toLowerCase().includes(q)
+    );
+  };
+
+  const teesProducts = products.filter((p) => (p.brand_code === 'nanova_tees' || p.brand_id === 1) && matchesSearch(p));
+  const giftsProducts = products.filter((p) => (p.brand_code === 'surprise_nanova' || p.brand_id === 2) && matchesSearch(p));
+  const combinedProducts = products.filter((p) => {
+    if (activeFilter === 'nanova_tees') return (p.brand_code === 'nanova_tees' || p.brand_id === 1) && matchesSearch(p);
+    if (activeFilter === 'surprise_nanova') return (p.brand_code === 'surprise_nanova' || p.brand_id === 2) && matchesSearch(p);
+    return matchesSearch(p);
+  });
 
   return (
     <div className="min-h-screen transition-colors">
-      {/* 3D Interactive Hero Scene */}
-      <Hero3DScene />
+      {/* ========================================================== */}
+      {/* TOP DIRECT COLLECTION HEADER + FILTER BAR (NO DUAL EXPLORE) */}
+      {/* ========================================================== */}
+      <section className="relative pt-5 pb-4 sm:pt-7 sm:pb-6 border-b border-[#E6E0D2] bg-white/60 backdrop-blur-sm overflow-hidden">
+        {/* Decorative Nanova Logo Filling Top Header Space */}
+        <img
+          src="/logo-gold-symbol.svg"
+          alt=""
+          aria-hidden="true"
+          className="hidden md:block pointer-events-none select-none absolute -top-4 right-10 w-36 h-36 opacity-[0.07]"
+        />
 
-      {/* Featured Streetwear Drop: NANOVA TEES */}
-      <section className="py-12 sm:py-16 lg:py-20 border-t border-zinc-200/80 bg-transparent">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 sm:mb-10 gap-3 sm:gap-4">
-            <div>
-              <div className="flex items-center gap-2 text-[11px] sm:text-xs font-bold text-zinc-600 tracking-wider uppercase mb-1">
-                <Shirt className="w-4 h-4 text-zinc-950 flex-shrink-0" />
-                <span>{teesBrand.name} • {teesBrand.tagline}</span>
+        <div className="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 space-y-4">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="hidden sm:flex w-12 h-12 rounded-2xl bg-[#0A0A0D] p-2 border-2 border-[#B58E2B]/60 shadow-md items-center justify-center flex-shrink-0">
+                <img src="/images/nanova-symbol.png" alt="NANOVA Emblem" className="w-full h-full object-contain" />
               </div>
-              <h2 className="text-2xl sm:text-3xl font-black font-syne text-zinc-950 tracking-tight">
-                FEATURED STREETWEAR DROPS
-              </h2>
+              <div>
+                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black font-syne text-[#0F172A] tracking-tight">
+                  Our <span className="emerald-gold-text">Collection</span>
+                </h1>
+                <p className="text-xs sm:text-sm text-[#475569] mt-0.5">
+                  Explore {teesBrand.name} streetwear &amp; {giftsBrand.name} personalized gifts crafted for every occasion.
+                </p>
+              </div>
             </div>
-            <Link
-              to="/tees"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-950 hover:text-zinc-600 transition self-start sm:self-auto"
-            >
-              <span>View All T-Shirts</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
+
+            {/* Search Box */}
+            <div className="relative w-full md:w-72 flex-shrink-0">
+              <Search className="w-4 h-4 absolute left-3 top-2.5 text-[#0A463E]" />
+              <input
+                type="text"
+                placeholder="Search tees, mugs, gifts..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full store-input pl-9 pr-3 py-2 text-xs rounded-full shadow-xs"
+              />
+            </div>
           </div>
 
-          {teesFeatured.length === 0 ? (
-            <div className="text-center py-12 bg-zinc-50 rounded-2xl border border-dashed border-zinc-200 px-4">
-              <Shirt className="w-8 h-8 text-zinc-400 mx-auto mb-2" />
-              <p className="text-xs font-bold text-zinc-800">New Streetwear Drops Curating</p>
-              <p className="text-[11px] text-zinc-500 mt-1">Catalog ready for your custom product entries via Admin.</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
-              {teesFeatured.map((prod) => (
-                <ProductCard key={prod.id} product={prod} />
-              ))}
-            </div>
-          )}
+          {/* Filter Pills Strip (Matching Reference Emerald Pill Style) */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-0.5 scrollbar-none">
+            <button
+              onClick={() => setActiveFilter('ALL')}
+              className={`px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition shadow-xs flex-shrink-0 border ${
+                activeFilter === 'ALL'
+                  ? 'bg-[#0A463E] text-white border-[#0A463E]'
+                  : 'bg-white text-[#0F172A] border-[#E6E0D2] hover:border-[#0A463E] hover:text-[#0A463E]'
+              }`}
+            >
+              All Collections ({products.length})
+            </button>
+            <button
+              onClick={() => setActiveFilter('nanova_tees')}
+              className={`flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition shadow-xs flex-shrink-0 border ${
+                activeFilter === 'nanova_tees'
+                  ? 'bg-[#0A463E] text-white border-[#0A463E]'
+                  : 'bg-white text-[#0F172A] border-[#E6E0D2] hover:border-[#0A463E] hover:text-[#0A463E]'
+              }`}
+            >
+              <Shirt className="w-3.5 h-3.5" />
+              <span>{teesBrand.name}</span>
+            </button>
+            <button
+              onClick={() => setActiveFilter('surprise_nanova')}
+              className={`flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition shadow-xs flex-shrink-0 border ${
+                activeFilter === 'surprise_nanova'
+                  ? 'bg-gradient-to-r from-[#0A463E] to-[#B58E2B] text-white border-transparent'
+                  : 'bg-white text-[#0F172A] border-[#E6E0D2] hover:border-[#B58E2B] hover:text-[#9A7418]'
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{giftsBrand.name}</span>
+            </button>
+          </div>
         </div>
       </section>
 
-      {/* Featured Gifting Collection: SURPRISE NANOVA */}
-      <section className="py-12 sm:py-16 lg:py-20 bg-transparent border-t border-zinc-200/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 sm:mb-10 gap-3 sm:gap-4">
-            <div>
-              <div className="flex items-center gap-2 text-[11px] sm:text-xs font-bold text-amber-700 tracking-wider uppercase mb-1">
-                <Sparkles className="w-4 h-4 flex-shrink-0" />
-                <span>{giftsBrand.name} • {giftsBrand.tagline}</span>
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-black font-outfit text-zinc-950 tracking-tight">
-                CURATED CELEBRATION HAMPERS
-              </h2>
-            </div>
-            <Link
-              to="/gifts"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 hover:text-amber-900 transition self-start sm:self-auto"
-            >
-              <span>Explore All Gifts</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-
-          {giftsFeatured.length === 0 ? (
-            <div className="text-center py-12 bg-zinc-50 rounded-2xl border border-dashed border-zinc-200 px-4">
-              <Sparkles className="w-8 h-8 text-amber-500 mx-auto mb-2" />
-              <p className="text-xs font-bold text-zinc-800">Handcrafted Gifts Curating</p>
-              <p className="text-[11px] text-zinc-500 mt-1">Catalog ready for your custom gift items via Admin.</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
-              {giftsFeatured.map((prod) => (
-                <ProductCard key={prod.id} product={prod} />
+      {/* ========================================================== */}
+      {/* 5-IN-A-ROW AMAZON-STYLE COLLECTION GRIDS AT TOP OF PAGE     */}
+      {/* ========================================================== */}
+      {loading ? (
+        <section className="py-8">
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
+              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
+                <div key={n} className="h-72 rounded-xl bg-white/80 animate-pulse border border-[#E6E0D2]" />
               ))}
             </div>
-          )}
-        </div>
-      </section>
+          </div>
+        </section>
+      ) : activeFilter !== 'ALL' || searchTerm.trim() ? (
+        <section className="py-8">
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+            {combinedProducts.length === 0 ? (
+              <div className="text-center py-14 bg-white rounded-2xl border border-dashed border-[#D8D0BE] px-4 shadow-xs">
+                <p className="text-sm font-bold text-[#0F172A]">No products found matching your selection</p>
+                <button
+                  onClick={() => { setActiveFilter('ALL'); setSearchTerm(''); }}
+                  className="mt-3 px-4 py-2 bg-[#0A463E] text-white text-xs font-bold rounded-full hover:bg-[#073630] transition"
+                >
+                  Show All Collection
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
+                {combinedProducts.map((prod) => (
+                  <ProductCard key={prod.id} product={prod} />
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      ) : (
+        <>
+          {/* Streetwear Drop: 5 in a Row */}
+          <section className="py-7 sm:py-9">
+            <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-5 gap-2">
+                <div>
+                  <div className="flex items-center gap-1.5 text-[11px] font-extrabold text-[#0A463E] tracking-wider uppercase mb-0.5">
+                    <Shirt className="w-3.5 h-3.5 flex-shrink-0" />
+                    <span>{teesBrand.name} • {teesBrand.tagline}</span>
+                  </div>
+                  <h2 className="text-xl sm:text-2xl font-black font-syne text-[#0F172A] tracking-tight">
+                    Streetwear <span className="emerald-gold-text">T-Shirts</span>
+                  </h2>
+                </div>
+                <Link
+                  to="/tees"
+                  className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#0A463E] hover:text-[#B58E2B] transition self-start sm:self-auto"
+                >
+                  <span>View All T-Shirts</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
 
-      {/* Why Choose Us & Brand Identity */}
-      <section className="py-12 sm:py-16 lg:py-20 border-t border-zinc-200/80 bg-transparent">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-16 space-y-2.5 sm:space-y-3">
-            <span className="text-[11px] sm:text-xs uppercase font-extrabold tracking-[0.25em] text-zinc-500">
+              {teesProducts.length === 0 ? (
+                <div className="text-center py-10 bg-white rounded-2xl border border-dashed border-[#D8D0BE] px-4">
+                  <Shirt className="w-7 h-7 text-[#0A463E]/50 mx-auto mb-2" />
+                  <p className="text-xs font-bold text-[#0F172A]">New Streetwear Drops Curating</p>
+                  <p className="text-[11px] text-[#64748B] mt-1">Ready for your product entries via Admin.</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
+                  {teesProducts.map((prod) => (
+                    <ProductCard key={prod.id} product={prod} />
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* Curated Gifts: 5 in a Row */}
+          <section className="py-7 sm:py-9 border-t border-[#E6E0D2]">
+            <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-5 gap-2">
+                <div>
+                  <div className="flex items-center gap-1.5 text-[11px] font-extrabold text-[#B58E2B] tracking-wider uppercase mb-0.5">
+                    <Sparkles className="w-3.5 h-3.5 flex-shrink-0" />
+                    <span>{giftsBrand.name} • {giftsBrand.tagline}</span>
+                  </div>
+                  <h2 className="text-xl sm:text-2xl font-black font-outfit text-[#0F172A] tracking-tight">
+                    Personalized <span className="emerald-gold-text">Gifts &amp; Hampers</span>
+                  </h2>
+                </div>
+                <Link
+                  to="/gifts"
+                  className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#0A463E] hover:text-[#B58E2B] transition self-start sm:self-auto"
+                >
+                  <span>View All Gifts</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
+
+              {giftsProducts.length === 0 ? (
+                <div className="text-center py-10 bg-white rounded-2xl border border-dashed border-[#D8D0BE] px-4">
+                  <Sparkles className="w-7 h-7 text-[#B58E2B] mx-auto mb-2" />
+                  <p className="text-xs font-bold text-[#0F172A]">Handcrafted Gifts Curating</p>
+                  <p className="text-[11px] text-[#64748B] mt-1">Ready for your custom gift items via Admin.</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
+                  {giftsProducts.map((prod) => (
+                    <ProductCard key={prod.id} product={prod} />
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
+        </>
+      )}
+
+      {/* ========================================================== */}
+      {/* WHY CHOOSE US (WARM IVORY CARDS WITH LOGO ACCENTS)          */}
+      {/* ========================================================== */}
+      <section className="py-12 sm:py-16 border-t border-[#E6E0D2] relative overflow-hidden">
+        <img
+          src="/logo-symbol.svg"
+          alt=""
+          aria-hidden="true"
+          className="hidden lg:block pointer-events-none select-none absolute -left-8 top-6 w-40 h-40 opacity-[0.035]"
+        />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+          <div className="text-center max-w-2xl mx-auto mb-10 space-y-2">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EFF5F4] border border-[#0A463E]/15 text-[10px] uppercase font-extrabold tracking-[0.2em] text-[#0A463E]">
               BUILT FOR EXCELLENCE
             </span>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black font-syne text-zinc-950 tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-black font-syne text-[#0F172A] tracking-tight">
               {whyShopTitle}
             </h2>
-            <p className="text-sm text-zinc-600">
+            <p className="text-xs sm:text-sm text-[#475569]">
               {whyShopSubtitle}
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="bg-[#111116] p-6 rounded-2xl border border-zinc-800 space-y-3 shadow-xl hover:border-zinc-700 transition text-white">
-              <div className="w-12 h-12 rounded-xl bg-zinc-900 border border-zinc-700 flex items-center justify-center text-cyan-400 shadow-sm">
-                <Box className="w-6 h-6" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div className="bg-white p-5 rounded-2xl border border-[#E6E0D2] space-y-3 shadow-sm hover:shadow-md hover:border-[#0A463E]/40 transition text-[#0F172A]">
+              <div className="w-11 h-11 rounded-xl bg-[#EFF5F4] border border-[#0A463E]/15 flex items-center justify-center text-[#0A463E]">
+                <Box className="w-5 h-5" />
               </div>
-              <h3 className="font-bold text-base text-white">3D Garment Inspection</h3>
-              <p className="text-xs text-zinc-400 leading-relaxed">
-                Interact with products in 3D before buying. Inspect front puff prints and back typography graphics with 360° rotation.
+              <h3 className="font-bold text-sm text-[#0F172A]">HD Studio Product View</h3>
+              <p className="text-xs text-[#475569] leading-relaxed">
+                Inspect exact front prints, back typography graphics, and handcrafted gift details with zoom gallery views.
               </p>
             </div>
 
-            <div className="bg-[#111116] p-6 rounded-2xl border border-zinc-800 space-y-3 shadow-xl hover:border-zinc-700 transition text-white">
-              <div className="w-12 h-12 rounded-xl bg-zinc-900 border border-zinc-700 flex items-center justify-center text-amber-400 shadow-sm">
-                <Award className="w-6 h-6" />
+            <div className="bg-white p-5 rounded-2xl border border-[#E6E0D2] space-y-3 shadow-sm hover:shadow-md hover:border-[#B58E2B]/50 transition text-[#0F172A]">
+              <div className="w-11 h-11 rounded-xl bg-[#FEF8EC] border border-[#B58E2B]/30 flex items-center justify-center text-[#B58E2B]">
+                <Award className="w-5 h-5" />
               </div>
-              <h3 className="font-bold text-base text-white">Isolated Size Inventories</h3>
-              <p className="text-xs text-zinc-400 leading-relaxed">
-                Every T-shirt size (S, M, L, XL, XXL) has dedicated real-time inventory tracking to prevent overselling.
+              <h3 className="font-bold text-sm text-[#0F172A]">Live Size Inventories</h3>
+              <p className="text-xs text-[#475569] leading-relaxed">
+                Every T-shirt size (S, M, L, XL, XXL) and gift variant tracks real-time stock so you order with confidence.
               </p>
             </div>
 
-            <div className="bg-[#111116] p-6 rounded-2xl border border-zinc-800 space-y-3 shadow-xl hover:border-zinc-700 transition text-white">
-              <div className="w-12 h-12 rounded-xl bg-zinc-900 border border-zinc-700 flex items-center justify-center text-emerald-400 shadow-sm">
-                <ShieldCheck className="w-6 h-6" />
+            <div className="bg-white p-5 rounded-2xl border border-[#E6E0D2] space-y-3 shadow-sm hover:shadow-md hover:border-[#0A463E]/40 transition text-[#0F172A]">
+              <div className="w-11 h-11 rounded-xl bg-[#EFF5F4] border border-[#0A463E]/15 flex items-center justify-center text-[#0A463E]">
+                <ShieldCheck className="w-5 h-5" />
               </div>
-              <h3 className="font-bold text-base text-white">Configurable UPI QR</h3>
-              <p className="text-xs text-zinc-400 leading-relaxed">
-                Scan and pay via any UPI app (GPay, PhonePe, Paytm). Direct manual verification protects every transaction.
+              <h3 className="font-bold text-sm text-[#0F172A]">Direct UPI QR Checkout</h3>
+              <p className="text-xs text-[#475569] leading-relaxed">
+                Scan and pay securely via any UPI app (GPay, PhonePe, Paytm) or Cash on Delivery with instant order bills.
               </p>
             </div>
 
-            <div className="bg-[#111116] p-6 rounded-2xl border border-zinc-800 space-y-3 shadow-xl hover:border-zinc-700 transition text-white">
-              <div className="w-12 h-12 rounded-xl bg-zinc-900 border border-zinc-700 flex items-center justify-center text-purple-400 shadow-sm">
-                <RefreshCcw className="w-6 h-6" />
+            <div className="bg-white p-5 rounded-2xl border border-[#E6E0D2] space-y-3 shadow-sm hover:shadow-md hover:border-[#25D366]/50 transition text-[#0F172A]">
+              <div className="w-11 h-11 rounded-xl bg-[#ECFDF5] border border-[#25D366]/30 flex items-center justify-center text-[#16A34A]">
+                <RefreshCcw className="w-5 h-5" />
               </div>
-              <h3 className="font-bold text-base text-white">Direct Owner Support</h3>
-              <p className="text-xs text-zinc-400 leading-relaxed">
-                Instant WhatsApp and phone links directly to the business owner for custom printing and celebration orders.
+              <h3 className="font-bold text-sm text-[#0F172A]">Fast WhatsApp Support</h3>
+              <p className="text-xs text-[#475569] leading-relaxed">
+                Direct WhatsApp and phone ordering for personalized photo gifts, student bulk orders, and custom tees.
               </p>
             </div>
           </div>
@@ -169,9 +307,6 @@ export default function Home() {
 
       {/* Community Instagram Gallery */}
       <InstagramGallery />
-
-      {/* Direct Contact Section */}
-      <ContactSection />
     </div>
   );
 }

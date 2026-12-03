@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useLocation, Link } from 'react-router-dom';
 import confetti from 'canvas-confetti';
-import { CheckCircle2, Download, Printer, Truck, ArrowRight, ShieldCheck, Phone, MessageCircle } from 'lucide-react';
+import { CheckCircle2, Download, Truck, ShieldCheck } from 'lucide-react';
 
 export default function OrderConfirmation() {
   const { orderNumber } = useParams();
@@ -9,7 +9,6 @@ export default function OrderConfirmation() {
   const [orderData, setOrderData] = useState(location.state?.order || null);
 
   useEffect(() => {
-    // Launch celebratory confetti
     try {
       confetti({
         particleCount: 80,
@@ -31,49 +30,46 @@ export default function OrderConfirmation() {
   }, [orderNumber]);
 
   return (
-    <div className="min-h-screen py-16 flex items-center justify-center">
-      <div className="max-w-2xl w-full mx-4 glass-panel p-8 sm:p-12 rounded-3xl border border-zinc-800 text-center space-y-8 shadow-2xl animate-scaleUp">
-        {/* Success Icon */}
-        <div className="w-20 h-20 bg-emerald-500/10 border border-emerald-500/40 rounded-full flex items-center justify-center mx-auto text-emerald-400">
+    <div className="min-h-screen py-14 flex items-center justify-center">
+      <div className="max-w-2xl w-full mx-4 bg-white p-8 sm:p-12 rounded-3xl border border-[#E6E0D2] text-center space-y-7 shadow-xl text-[#0F172A]">
+        <div className="w-20 h-20 bg-[#EFF5F4] border border-[#0A463E]/25 rounded-full flex items-center justify-center mx-auto text-[#0A463E]">
           <CheckCircle2 className="w-10 h-10" />
         </div>
 
         <div className="space-y-2">
-          <span className="text-xs uppercase font-extrabold tracking-widest text-emerald-400">
+          <span className="text-xs uppercase font-extrabold tracking-widest text-[#0A463E]">
             Order Placed Successfully
           </span>
-          <h1 className="text-3xl sm:text-4xl font-black font-syne text-white tracking-tight">
-            THANK YOU FOR YOUR ORDER!
+          <h1 className="text-3xl sm:text-4xl font-black font-syne text-[#0F172A] tracking-tight">
+            THANK YOU FOR YOUR <span className="emerald-gold-text">ORDER!</span>
           </h1>
-          <p className="text-xs sm:text-sm text-zinc-400 max-w-md mx-auto">
-            Your order has been recorded in our centralized enterprise automation system. We are reviewing your payment verification.
+          <p className="text-xs sm:text-sm text-[#475569] max-w-md mx-auto">
+            Your order has been recorded in our system. You can download your official bill or track fulfillment live.
           </p>
         </div>
 
-        {/* Order ID Badge Box */}
-        <div className="p-6 rounded-2xl bg-zinc-950/80 border border-zinc-800 space-y-2">
-          <span className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider block">
+        <div className="p-6 rounded-2xl bg-[#FAF8F2] border border-[#E6E0D2] space-y-2">
+          <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider block">
             Your Unique Order ID
           </span>
-          <span className="text-2xl sm:text-3xl font-mono font-black text-white tracking-widest">
+          <span className="text-2xl sm:text-3xl font-mono font-black text-[#0A463E] tracking-widest">
             {orderNumber}
           </span>
-          <p className="text-[11px] text-zinc-400">
+          <p className="text-[11px] text-[#475569]">
             Payment Status:{' '}
-            <strong className="text-amber-400 font-bold uppercase">
+            <strong className="text-[#B58E2B] font-extrabold uppercase">
               {orderData?.payment_status || 'PENDING VERIFICATION'}
             </strong>
           </p>
         </div>
 
-        {/* Action Buttons: Invoice Download / Print */}
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
           {orderData?.id && (
             <a
               href={`/api/orders/${orderData.id}/invoice`}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full sm:w-auto px-6 py-3 rounded-xl bg-white hover:bg-zinc-200 text-black font-bold text-xs flex items-center justify-center gap-2 transition active:scale-95 shadow-lg"
+              className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#0A463E] hover:bg-[#073630] text-white font-bold text-xs flex items-center justify-center gap-2 transition active:scale-95 shadow-md"
             >
               <Download className="w-4 h-4" />
               <span>Download Bill (PDF)</span>
@@ -82,24 +78,21 @@ export default function OrderConfirmation() {
 
           <Link
             to={`/track-order?orderNumber=${orderNumber}`}
-            className="w-full sm:w-auto px-6 py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700 font-bold text-xs flex items-center justify-center gap-2 transition"
+            className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#FAF8F2] hover:bg-[#EFF5F4] text-[#0F172A] border border-[#E6E0D2] font-bold text-xs flex items-center justify-center gap-2 transition"
           >
-            <Truck className="w-4 h-4" />
+            <Truck className="w-4 h-4 text-[#0A463E]" />
             <span>Track Order Progress</span>
           </Link>
         </div>
 
-        {/* Owner Contact info for this order */}
-        <div className="pt-6 border-t border-zinc-800/80 flex flex-col sm:flex-row items-center justify-between text-xs text-zinc-400 gap-3">
-          <span className="flex items-center gap-1.5">
-            <ShieldCheck className="w-4 h-4 text-emerald-400" />
+        <div className="pt-6 border-t border-[#EAE4D6] flex flex-col sm:flex-row items-center justify-between text-xs text-[#64748B] gap-3">
+          <span className="flex items-center gap-1.5 font-semibold text-[#0A463E]">
+            <ShieldCheck className="w-4 h-4" />
             <span>Official Invoice Generated</span>
           </span>
-          <div className="flex items-center gap-4">
-            <Link to="/" className="text-white font-bold hover:underline">
-              Return to Store →
-            </Link>
-          </div>
+          <Link to="/" className="text-[#0A463E] font-extrabold hover:underline">
+            Return to Store →
+          </Link>
         </div>
       </div>
     </div>

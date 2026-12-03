@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Sparkles, Gift, SlidersHorizontal } from 'lucide-react';
+import { Search, Sparkles, Gift } from 'lucide-react';
 import ProductCard from '../components/storefront/ProductCard';
 import { useSettings } from '../context/SettingsContext';
 
@@ -44,36 +44,42 @@ export default function GiftsStore() {
   }, [activeCategory, searchQuery]);
 
   return (
-    <div className="min-h-screen py-6 sm:py-10 bg-transparent">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 space-y-6 sm:space-y-10">
-        {/* Luxury Banner (Interior Component) */}
-        <div className="relative rounded-2xl sm:rounded-3xl p-5 sm:p-8 lg:p-12 overflow-hidden bg-gradient-to-r from-[#211728] via-[#16101c] to-[#0f0b13] border border-amber-900/60 shadow-2xl text-white">
-          <div className="max-w-2xl space-y-2.5 sm:space-y-3 relative z-10">
-            <div className="flex items-center gap-2 text-[11px] sm:text-xs font-bold uppercase tracking-widest text-amber-400">
-              <Sparkles className="w-4 h-4 text-amber-400 flex-shrink-0" />
+    <div className="min-h-screen py-5 sm:py-8 bg-transparent">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 space-y-6">
+        {/* Luxury Ivory Banner with Logo Emblem */}
+        <div className="relative rounded-2xl p-5 sm:p-8 overflow-hidden bg-white border border-[#E6E0D2] shadow-sm text-[#0F172A]">
+          <img
+            src="/logo-gold-symbol.svg"
+            alt=""
+            aria-hidden="true"
+            className="hidden sm:block pointer-events-none select-none absolute right-6 top-1/2 -translate-y-1/2 w-36 h-36 opacity-[0.1]"
+          />
+          <div className="max-w-2xl space-y-2 relative z-10">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FEF8EC] border border-[#B58E2B]/30 text-[10px] sm:text-xs font-extrabold uppercase tracking-wider text-[#9A7418]">
+              <Sparkles className="w-3.5 h-3.5 text-[#B58E2B] flex-shrink-0" />
               <span>{giftsBrand.name} • LUXURY GIFTING STUDIO</span>
             </div>
-            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black font-outfit gold-gradient-text tracking-tight leading-tight">
-              {giftsBannerTitle || giftsBrand.tagline}
+            <h1 className="text-2xl sm:text-4xl font-black font-outfit tracking-tight leading-tight">
+              <span className="emerald-gold-text">{giftsBannerTitle || giftsBrand.tagline}</span>
             </h1>
-            <p className="text-xs sm:text-sm text-zinc-300">
+            <p className="text-xs sm:text-sm text-[#475569]">
               {giftsBannerSubtitle}
             </p>
           </div>
         </div>
 
         {/* Search & Categories Bar */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           {/* Category Pills */}
           <div className="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0 scrollbar-none w-full lg:w-auto">
             {categories.map((cat) => (
               <button
                 key={cat.id}
                 onClick={() => setActiveCategory(cat.id)}
-                className={`px-3.5 sm:px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition shadow-sm flex-shrink-0 ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition shadow-xs flex-shrink-0 border ${
                   activeCategory === cat.id
-                    ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-black font-extrabold shadow-md shadow-amber-500/20'
-                    : 'bg-[#16111d] text-amber-200/90 hover:text-white border border-amber-900/40'
+                    ? 'bg-[#0A463E] text-white border-[#0A463E]'
+                    : 'bg-white text-[#0F172A] border-[#E6E0D2] hover:border-[#0A463E] hover:text-[#0A463E]'
                 }`}
               >
                 {cat.name}
@@ -83,40 +89,40 @@ export default function GiftsStore() {
 
           {/* Search Box */}
           <div className="relative w-full lg:w-72 flex-shrink-0">
-            <Search className="w-4 h-4 absolute left-3 top-2.5 text-amber-400" />
+            <Search className="w-4 h-4 absolute left-3 top-2.5 text-[#0A463E]" />
             <input
               type="text"
               placeholder="Search hampers & surprises..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full glass-input pl-9 pr-3 py-2 text-xs rounded-xl shadow-sm border-amber-900/40"
+              className="w-full store-input pl-9 pr-3 py-2 text-xs rounded-xl shadow-xs"
             />
           </div>
         </div>
 
-        {/* Products Grid */}
+        {/* 5-Column Amazon-Style Products Grid */}
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[1, 2, 3, 4, 5, 6].map((n) => (
-              <div key={n} className="h-96 rounded-2xl bg-[#16111d]/50 animate-pulse border border-amber-900/30" />
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <div key={n} className="h-72 rounded-xl bg-white/80 animate-pulse border border-[#E6E0D2]" />
             ))}
           </div>
         ) : products.length === 0 ? (
-          <div className="text-center py-24 bg-[#140e1b] rounded-3xl p-8 border border-amber-900/40 shadow-2xl text-white">
-            <Gift className="w-12 h-12 text-amber-400 mx-auto mb-3" />
-            <h3 className="text-lg font-bold text-amber-200">No gifts found</h3>
-            <p className="text-xs text-zinc-400 mt-1 max-w-sm mx-auto">
+          <div className="text-center py-16 bg-white rounded-2xl p-8 border border-[#E6E0D2] shadow-sm text-[#0F172A]">
+            <Gift className="w-10 h-10 text-[#B58E2B] mx-auto mb-3" />
+            <h3 className="text-base font-bold text-[#0F172A]">No gifts found</h3>
+            <p className="text-xs text-[#475569] mt-1 max-w-sm mx-auto">
               Try selecting another category or check back for new custom hampers.
             </p>
             <button
               onClick={() => { setActiveCategory('ALL'); setSearchQuery(''); }}
-              className="mt-4 px-5 py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 text-black font-bold text-xs rounded-full shadow-lg"
+              className="mt-4 px-5 py-2 bg-[#0A463E] text-white font-bold text-xs rounded-full shadow-sm hover:bg-[#073630] transition"
             >
               Reset Filters
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
             {products.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
