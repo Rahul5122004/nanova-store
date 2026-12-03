@@ -45,6 +45,8 @@ export function AuthProvider({ children }) {
 
   const logout = () => {
     localStorage.removeItem('nanova_admin_token');
+    sessionStorage.removeItem('nanova_pin_tees');
+    sessionStorage.removeItem('nanova_pin_gifts');
     setToken(null);
     setAdmin(null);
   };

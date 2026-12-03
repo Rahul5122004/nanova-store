@@ -301,16 +301,7 @@ export default function AdminBilling() {
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white hover:bg-zinc-200 text-black font-bold text-xs transition shadow"
                   >
                     <Download className="w-4 h-4" />
-                    <span>Download Tax Invoice PDF</span>
-                  </a>
-                  <a
-                    href={successBill.cardUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-black font-bold text-xs transition shadow"
-                  >
-                    <Heart className="w-4 h-4 fill-current" />
-                    <span>Download Luxury Thank You Card</span>
+                    <span>Download Bill &amp; Thank Card (PDF)</span>
                   </a>
                   <button
                     onClick={() => setActiveTab('list')}
@@ -842,24 +833,15 @@ export default function AdminBilling() {
                           </span>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2">
+                        <div>
                           <a
                             href={`/api/orders/${o.id}/invoice`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white hover:bg-zinc-200 text-black font-bold text-xs transition"
+                            className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white hover:bg-zinc-200 text-black font-bold text-xs transition"
                           >
                             <Download className="w-3.5 h-3.5" />
-                            <span>Bill + Card</span>
-                          </a>
-                          <a
-                            href={`/api/orders/${o.id}/thank-you-card`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-black font-bold text-xs transition"
-                          >
-                            <Heart className="w-3.5 h-3.5 fill-current" />
-                            <span>Thank You</span>
+                            <span>Download Bill &amp; Thank Card</span>
                           </a>
                         </div>
                       </div>
@@ -943,27 +925,16 @@ export default function AdminBilling() {
                               ₹{Number(o.final_amount).toFixed(2)}
                             </td>
 
-                            <td className="py-3 px-4 text-right space-x-2 whitespace-nowrap">
+                            <td className="py-3 px-4 text-right whitespace-nowrap">
                               <a
                                 href={`/api/orders/${o.id}/invoice`}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-zinc-200 text-black font-bold text-xs transition shadow-sm"
-                                title="Print or download complete Tax Invoice"
+                                title="Download Bill & Thank Card (PDF)"
                               >
                                 <Download className="w-3.5 h-3.5" />
-                                <span>Bill + Card</span>
-                              </a>
-
-                              <a
-                                href={`/api/orders/${o.id}/thank-you-card`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-black font-bold text-xs transition shadow-sm"
-                                title="Print or download Luxury Keepsake Card"
-                              >
-                                <Heart className="w-3.5 h-3.5 fill-current" />
-                                <span>Thank You</span>
+                                <span>Download Bill &amp; Thank Card</span>
                               </a>
                             </td>
                           </tr>

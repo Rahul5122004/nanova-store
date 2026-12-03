@@ -69,26 +69,15 @@ export default function OrderConfirmation() {
         {/* Action Buttons: Invoice Download / Print */}
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
           {orderData?.id && (
-            <>
-              <a
-                href={`/api/orders/${orderData.id}/invoice`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full sm:w-auto px-6 py-3 rounded-xl bg-white hover:bg-zinc-200 text-black font-bold text-xs flex items-center justify-center gap-2 transition active:scale-95 shadow-lg"
-              >
-                <Download className="w-4 h-4" />
-                <span>Download Bill &amp; Thank You Card (PDF)</span>
-              </a>
-
-              <a
-                href={`/api/orders/${orderData.id}/thank-you-card`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full sm:w-auto px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs flex items-center justify-center gap-2 transition active:scale-95 shadow-lg"
-              >
-                <span>View Thank You Card (PDF)</span>
-              </a>
-            </>
+            <a
+              href={`/api/orders/${orderData.id}/invoice`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full sm:w-auto px-6 py-3 rounded-xl bg-white hover:bg-zinc-200 text-black font-bold text-xs flex items-center justify-center gap-2 transition active:scale-95 shadow-lg"
+            >
+              <Download className="w-4 h-4" />
+              <span>Download Bill &amp; Thank Card (PDF)</span>
+            </a>
           )}
 
           <Link

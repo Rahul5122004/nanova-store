@@ -773,23 +773,43 @@ router.post('/manual-bill', authenticateAdmin, async (req, res) => {
           ]
         );
 
-        // If user linked an actual existing catalog variant, deduct warehouse stock
+        // If user linked an actual existing catalog variant, deduct warehouse stock properly
         if (item.variant_id && item.variant_id !== fallbackProduct.default_variant_id) {
-          await tx.query(
-            `UPDATE product_variants 
-             SET stock_quantity = MAX(0, stock_quantity - ?),
-                 sold_quantity = sold_quantity + ?
-             WHERE id = ?`,
-            [qty, qty, item.variant_id]
+          const currentVariant = await tx.getOne(
+            'SELECT id, product_id, stock_quantity, sold_quantity FROM product_variants WHERE id = ?',
+            [item.variant_id]
           );
+          if (currentVariant) {
+            const prevStock = Number(currentVariant.stock_quantity || 0);
+            const newStock = Math.max(0, prevStock - qty);
+            const actualDeducted = prevStock - newStock;
+            const newSold = Number(currentVariant.sold_quantity || 0) + qty;
 
-          await tx.query(
-            `INSERT INTO inventory_transactions (
-              variant_id, transaction_type, quantity_change, previous_stock, new_stock, reference_id, reference_type, notes
-            ) SELECT id, 'SALE', -?, stock_quantity + ?, stock_quantity, ?, 'MANUAL_BILL', 'Deducted via Manual Bill'
-            FROM product_variants WHERE id = ?`,
-            [qty, qty, orderNumber, item.variant_id]
-          );
+            await tx.query(
+              `UPDATE product_variants 
+               SET stock_quantity = ?,
+                   sold_quantity = ?,
+                   updated_at = CURRENT_TIMESTAMP
+               WHERE id = ?`,
+              [newStock, newSold, currentVariant.id]
+            );
+
+            await tx.query(
+              `INSERT INTO inventory_transactions (
+                product_id, variant_id, brand_id, transaction_type, quantity_change, previous_stock, new_stock, reference_id, reason, created_by
+              ) VALUES (?, ?, ?, 'SALE', ?, ?, ?, ?, 'Deducted via Manual Bill', ?)`,
+              [
+                currentVariant.product_id,
+                currentVariant.id,
+                brand.id,
+                -actualDeducted,
+                prevStock,
+                newStock,
+                orderNumber,
+                req.admin?.username || 'admin'
+              ]
+            );
+          }
         }
       }
 
@@ -864,12 +884,13 @@ router.post('/manual-bill', authenticateAdmin, async (req, res) => {
 
     // 6. Push real-time notification
     try {
-      sendNotification(
-        'Manual Bill Created',
-        `New manual bill #${orderResult.orderNumber} for Rs. ${orderResult.finalAmount.toFixed(2)} (${brand.name}) created. Status: ${orderResult.paymentStatus}.`,
-        'ORDER',
-        orderResult.orderId
-      );
+      sendNotification({
+        type: 'NEW_ORDER',
+        title: `Manual Bill Created #${orderResult.orderNumber}`,
+        message: `New manual bill #${orderResult.orderNumber} for Rs. ${orderResult.finalAmount.toFixed(2)} (${brand.name}). Status: ${orderResult.paymentStatus}.`,
+        reference_id: String(orderResult.orderNumber),
+        soundAlert: false
+      });
     } catch (notifErr) {
       console.warn('[Notification Warning]:', notifErr.message);
     }

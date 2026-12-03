@@ -9,7 +9,7 @@ import Logo from './Logo';
 export default function Navbar({ onOpenCart }) {
   const { totalItems } = useCart();
   const { isDark, toggleTheme } = useTheme();
-  const { teesAnnouncement, giftsAnnouncement } = useSettings();
+  const { siteTopAnnouncement, teesAnnouncement, giftsAnnouncement } = useSettings();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
 
@@ -21,7 +21,7 @@ export default function Navbar({ onOpenCart }) {
   if (isGiftsStore) activeBrandVariant = 'surprise';
 
   // Dynamic Announcement based on current storefront
-  let currentAnnouncement = '✨ Welcome to NANOVA • Premium Dual-Brand Platform';
+  let currentAnnouncement = siteTopAnnouncement || '✨ Welcome to NANOVA • Premium Dual-Brand Platform';
   if (isTeesStore && teesAnnouncement) {
     currentAnnouncement = `👕 ${teesAnnouncement}`;
   } else if (isGiftsStore && giftsAnnouncement) {

@@ -69,10 +69,31 @@ export function SettingsProvider({ children }) {
   };
 
   const contactEmail = settings.contact_email || 'novaenterprises003@gmail.com';
+  const siteTopAnnouncement = settings.site_top_announcement || '✨ Welcome to NANOVA • Premium Dual-Brand Platform';
+  const homeHeroBadge = settings.home_hero_badge || 'Original N Brand Identity • Two Specialized Stores';
   const homeHeroTitle = settings.home_hero_title || 'ONE DESTINATION. TWO DIFFERENT EXPERIENCES.';
   const homeHeroSubtitle = settings.home_hero_subtitle || 'Discover your style. Celebrate your special moments.';
   const teesAnnouncement = settings.nanova_tees_announcement || '';
   const giftsAnnouncement = settings.surprise_nanova_announcement || '';
+  const teesBannerTitle = settings.tees_banner_title || 'WEAR YOUR VIBE.';
+  const teesBannerSubtitle =
+    settings.tees_banner_subtitle ||
+    'Heavyweight 240+ GSM dropped shoulder silhouettes, bio-washed combed cotton, puff-print graphics, and bespoke custom tees with interactive 3D inspection.';
+  const giftsBannerTitle = settings.gifts_banner_title || 'MAKE EVERY MOMENT SPECIAL.';
+  const giftsBannerSubtitle =
+    settings.gifts_banner_subtitle ||
+    'Handcrafted surprise hampers, bespoke exploding photo boxes, couple keepsakes, customized milestone gifts, and unforgettable emotional experiences.';
+  const whyShopTitle = settings.why_shop_title || 'WHY SHOP WITH NANOVA?';
+  const whyShopSubtitle =
+    settings.why_shop_subtitle ||
+    'A single platform powering two dedicated storefronts with precision quality control, 3D previews, and verified manual UPI payments.';
+  const contactHeading = settings.contact_heading || 'WE ARE HERE FOR YOU';
+  const contactSubtitle =
+    settings.contact_subtitle ||
+    'Reach out directly for order assistance, sizing guidance, custom t-shirt prints, or bespoke surprise gift hampers.';
+  const footerAboutText =
+    settings.footer_about_text ||
+    'One destination. Two distinct experiences. Premium streetwear fashion and handcrafted surprise gifting united by one visionary standard.';
 
   const getBrand = (codeOrId) => {
     if (codeOrId === 2 || codeOrId === 'surprise_nanova' || String(codeOrId).toLowerCase().includes('gift')) {
@@ -89,10 +110,21 @@ export function SettingsProvider({ children }) {
         teesBrand,
         giftsBrand,
         contactEmail,
+        siteTopAnnouncement,
+        homeHeroBadge,
         homeHeroTitle,
         homeHeroSubtitle,
         teesAnnouncement,
         giftsAnnouncement,
+        teesBannerTitle,
+        teesBannerSubtitle,
+        giftsBannerTitle,
+        giftsBannerSubtitle,
+        whyShopTitle,
+        whyShopSubtitle,
+        contactHeading,
+        contactSubtitle,
+        footerAboutText,
         getBrand,
         loading,
         refreshSettings: fetchSettings

@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Search, Sparkles, Gift, SlidersHorizontal } from 'lucide-react';
 import ProductCard from '../components/storefront/ProductCard';
+import { useSettings } from '../context/SettingsContext';
 
 export default function GiftsStore() {
+  const { giftsBrand, giftsBannerTitle, giftsBannerSubtitle } = useSettings();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState('ALL');
@@ -49,13 +51,13 @@ export default function GiftsStore() {
           <div className="max-w-2xl space-y-2.5 sm:space-y-3 relative z-10">
             <div className="flex items-center gap-2 text-[11px] sm:text-xs font-bold uppercase tracking-widest text-amber-400">
               <Sparkles className="w-4 h-4 text-amber-400 flex-shrink-0" />
-              <span>SURPRISE NANOVA • LUXURY GIFTING STUDIO</span>
+              <span>{giftsBrand.name} • LUXURY GIFTING STUDIO</span>
             </div>
             <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black font-outfit gold-gradient-text tracking-tight leading-tight">
-              MAKE EVERY MOMENT SPECIAL.
+              {giftsBannerTitle || giftsBrand.tagline}
             </h1>
             <p className="text-xs sm:text-sm text-zinc-300">
-              Handcrafted surprise hampers, bespoke exploding photo boxes, couple keepsakes, customized milestone gifts, and unforgettable emotional experiences.
+              {giftsBannerSubtitle}
             </p>
           </div>
         </div>

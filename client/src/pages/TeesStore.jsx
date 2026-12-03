@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Search, Filter, Shirt, Sparkles, SlidersHorizontal, Check } from 'lucide-react';
 import ProductCard from '../components/storefront/ProductCard';
+import { useSettings } from '../context/SettingsContext';
 
 export default function TeesStore() {
+  const { teesBrand, teesBannerTitle, teesBannerSubtitle } = useSettings();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState('ALL');
@@ -56,13 +58,13 @@ export default function TeesStore() {
           <div className="max-w-2xl space-y-2.5 sm:space-y-3 relative z-10">
             <div className="flex items-center gap-2 text-[11px] sm:text-xs font-bold uppercase tracking-widest text-zinc-400">
               <Shirt className="w-4 h-4 text-white flex-shrink-0" />
-              <span>NANOVA TEES • OFFICIAL STOREFRONT</span>
+              <span>{teesBrand.name} • OFFICIAL STOREFRONT</span>
             </div>
             <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black font-syne text-white tracking-tight leading-tight">
-              WEAR YOUR VIBE.
+              {teesBannerTitle || teesBrand.tagline}
             </h1>
             <p className="text-xs sm:text-sm text-zinc-300">
-              Heavyweight 240+ GSM dropped shoulder silhouettes, bio-washed combed cotton, puff-print graphics, and bespoke custom tees with interactive 3D inspection.
+              {teesBannerSubtitle}
             </p>
           </div>
         </div>

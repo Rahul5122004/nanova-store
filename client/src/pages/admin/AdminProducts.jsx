@@ -71,31 +71,41 @@ export default function AdminProducts() {
 
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
-  const [seeding, setSeeding] = useState(false);
+  const [modalError, setModalError] = useState('');
 
-  const handleSeedCatalog = async () => {
-    setSeeding(true);
-    setStatusMsg('');
-    try {
-      const res = await fetch('/api/settings/seed-catalog', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        }
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.message || 'Failed to populate catalog.');
-      }
-      setStatusMsg('Sample catalog products & stock loaded successfully!');
-      setTimeout(() => setStatusMsg(''), 4000);
-      loadProducts();
-    } catch (err) {
-      alert(err.message);
-    } finally {
-      setSeeding(false);
-    }
+  const getDefaultVariantsForBrand = (brandId) =>
+    Number(brandId) === 2
+      ? [{ size: 'Standard', color: 'Default', color_hex: '#ffffff', stock_quantity: '10', low_stock_threshold: 5 }]
+      : [
+          { size: 'S', color: 'Black', color_hex: '#111111', stock_quantity: '10', low_stock_threshold: 5 },
+          { size: 'M', color: 'Black', color_hex: '#111111', stock_quantity: '15', low_stock_threshold: 5 },
+          { size: 'L', color: 'Black', color_hex: '#111111', stock_quantity: '20', low_stock_threshold: 5 },
+          { size: 'XL', color: 'Black', color_hex: '#111111', stock_quantity: '12', low_stock_threshold: 5 },
+          { size: 'XXL', color: 'Black', color_hex: '#111111', stock_quantity: '8', low_stock_threshold: 5 }
+        ];
+
+  const handleOpenAddModal = () => {
+    const defaultBrand = brandFilter === 'surprise_nanova' ? 2 : 1;
+    setFormData({
+      brand_id: defaultBrand,
+      category_id: defaultBrand === 1 ? 1 : 7,
+      sku: '',
+      name: '',
+      description: '',
+      selling_price: '',
+      purchase_cost: '',
+      model_3d_type: defaultBrand === 1 ? 'garment' : 'gift',
+      customization_allowed: 0,
+      customization_placeholder: '',
+      is_featured: 1,
+      is_new_arrival: 1,
+      is_best_seller: 0
+    });
+    setVariantsList(getDefaultVariantsForBrand(defaultBrand));
+    setImageFile(null);
+    setImagePreview(null);
+    setModalError('');
+    setShowAddModal(true);
   };
 
   const handleImageChange = (e) => {
@@ -115,19 +125,7 @@ export default function AdminProducts() {
       brand_id: brandId,
       category_id: brandId === 1 ? 1 : 7
     });
-    if (brandId === 2) {
-      setVariantsList([
-        { size: 'Standard', color: 'Default', color_hex: '#ffffff', stock_quantity: 25, low_stock_threshold: 5 }
-      ]);
-    } else {
-      setVariantsList([
-        { size: 'S', color: 'Black', color_hex: '#111111', stock_quantity: 10, low_stock_threshold: 5 },
-        { size: 'M', color: 'Black', color_hex: '#111111', stock_quantity: 15, low_stock_threshold: 5 },
-        { size: 'L', color: 'Black', color_hex: '#111111', stock_quantity: 20, low_stock_threshold: 5 },
-        { size: 'XL', color: 'Black', color_hex: '#111111', stock_quantity: 12, low_stock_threshold: 5 },
-        { size: 'XXL', color: 'Black', color_hex: '#111111', stock_quantity: 8, low_stock_threshold: 5 }
-      ]);
-    }
+    setVariantsList(getDefaultVariantsForBrand(brandId));
   };
 
   const loadProducts = () => {
@@ -170,14 +168,29 @@ export default function AdminProducts() {
   const handleCreateProduct = async (e) => {
     e.preventDefault();
     setSaving(true);
-    setStatusMsg('');
+    setModalError('');
 
     try {
+      const cleanedVariants = variantsList.map((v) => ({
+        size: (v.size || 'Standard').trim(),
+        color: (v.color || 'Default').trim(),
+        color_hex: v.color_hex || '#000000',
+        stock_quantity: Math.max(0, parseInt(v.stock_quantity, 10) || 0),
+        low_stock_threshold: Number(v.low_stock_threshold || 5)
+      }));
+
+      if (cleanedVariants.length === 0) {
+        throw new Error('Please add at least one size / unit variant row.');
+      }
+
+      const totalUnitsAdded = cleanedVariants.reduce((s, v) => s + v.stock_quantity, 0);
+
       const data = new FormData();
       Object.keys(formData).forEach((k) => data.append(k, formData[k]));
       if (imageFile) data.append('front_image', imageFile);
-      data.append('variants', JSON.stringify(variantsList));
-      data.append('variantsJson', JSON.stringify(variantsList));
+      data.append('variants', JSON.stringify(cleanedVariants));
+      data.append('variantsJson', JSON.stringify(cleanedVariants));
+      data.append('initial_stock', String(totalUnitsAdded));
 
       const res = await fetch('/api/products', {
         method: 'POST',
@@ -193,8 +206,8 @@ export default function AdminProducts() {
       setShowAddModal(false);
       setImageFile(null);
       setImagePreview(null);
-      setStatusMsg('Product created successfully with stock units!');
-      setTimeout(() => setStatusMsg(''), 4000);
+      setStatusMsg(`Product "${formData.name}" created with ${totalUnitsAdded} stock units!`);
+      setTimeout(() => setStatusMsg(''), 5000);
       setFormData({
         brand_id: 1,
         category_id: 1,
@@ -210,9 +223,10 @@ export default function AdminProducts() {
         is_new_arrival: 1,
         is_best_seller: 0
       });
+      setVariantsList(getDefaultVariantsForBrand(1));
       loadProducts();
     } catch (err) {
-      setStatusMsg(err.message);
+      setModalError(err.message);
     } finally {
       setSaving(false);
     }
@@ -278,7 +292,8 @@ export default function AdminProducts() {
 
       // 2. Adjust variants stock if changed
       for (const v of adjustForm.variants) {
-        const diff = Number(v.new_stock) - Number(v.current_stock);
+        const targetUnits = Math.max(0, parseInt(v.new_stock, 10) || 0);
+        const diff = targetUnits - Number(v.current_stock);
         if (diff !== 0 || v.id === null) {
           const adjRes = await fetch('/api/inventory/adjust', {
             method: 'POST',
@@ -289,7 +304,7 @@ export default function AdminProducts() {
             body: JSON.stringify({
               variant_id: v.id,
               product_id: adjustingProduct.id,
-              new_stock: v.new_stock,
+              new_stock: targetUnits,
               quantity_change: diff,
               reason: 'Quick Adjust from Products Screen'
             })
@@ -329,24 +344,26 @@ export default function AdminProducts() {
 
           <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
             <button
-              onClick={handleSeedCatalog}
-              disabled={seeding}
-              className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-700 text-emerald-200 font-bold text-xs transition active:scale-95 shadow-md"
-              title="Populate or restore all 13 official sample products and stock"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${seeding ? 'animate-spin' : ''}`} />
-              <span>{seeding ? 'Loading Products...' : 'Populate Sample Catalog'}</span>
-            </button>
-
-            <button
-              onClick={() => setShowAddModal(true)}
+              onClick={handleOpenAddModal}
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-white dark:hover:bg-zinc-200 dark:text-black font-bold text-xs transition active:scale-95 shadow-lg"
             >
               <Plus className="w-4 h-4" />
-              <span>+ Add New Product</span>
+              <span>Add New Product</span>
             </button>
           </div>
         </div>
+
+        {statusMsg && (
+          <div className="p-3.5 bg-emerald-950/80 border border-emerald-700 text-emerald-200 text-xs font-bold rounded-2xl flex items-center justify-between">
+            <span className="flex items-center gap-2">
+              <Check className="w-4 h-4 text-emerald-400" />
+              {statusMsg}
+            </span>
+            <button onClick={() => setStatusMsg('')} className="p-1 text-emerald-400 hover:text-white">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
 
         {/* Filter Bar: Brand Pills + Search */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -361,7 +378,7 @@ export default function AdminProducts() {
               }`}
             >
               <Building2 className="w-3.5 h-3.5" />
-              <span>Combined ({products.length})</span>
+              <span>All Stores ({products.length})</span>
             </button>
 
             <button
@@ -409,18 +426,17 @@ export default function AdminProducts() {
             {products.length === 0 ? (
               <div className="py-12 px-4 text-center space-y-3">
                 <Package className="w-10 h-10 text-zinc-600 mx-auto" />
-                <p className="text-sm font-bold text-white">No products found in database</p>
+                <p className="text-sm font-bold text-white">No products added yet</p>
                 <p className="text-xs text-zinc-400 max-w-sm mx-auto">
-                  Your store currently has no catalog products. Click below to automatically load the 13 sample catalog products with full sizes, colors, and stock.
+                  Click "Add New Product" above to add T-Shirts or Gifts with your unit stock.
                 </p>
                 <div className="flex items-center justify-center gap-2 pt-2">
                   <button
-                    onClick={handleSeedCatalog}
-                    disabled={seeding}
-                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs flex items-center gap-2 shadow-lg"
+                    onClick={handleOpenAddModal}
+                    className="px-4 py-2 rounded-xl bg-white hover:bg-zinc-200 text-black font-extrabold text-xs flex items-center gap-2 shadow-lg"
                   >
-                    <RefreshCw className={`w-3.5 h-3.5 ${seeding ? 'animate-spin' : ''}`} />
-                    <span>{seeding ? 'Loading Products...' : 'Populate Sample Catalog & Stock'}</span>
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add First Product</span>
                   </button>
                 </div>
               </div>
@@ -520,18 +536,17 @@ export default function AdminProducts() {
                     <td colSpan={7} className="py-12 text-center text-zinc-400">
                       <div className="space-y-3">
                         <Package className="w-10 h-10 text-zinc-600 mx-auto" />
-                        <p className="text-sm font-bold text-white">No products found in database</p>
+                        <p className="text-sm font-bold text-white">No products added yet</p>
                         <p className="text-xs text-zinc-400 max-w-sm mx-auto">
-                          Your catalog currently has 0 products. Click below to load the 13 sample catalog products with sizes, colors, and stock.
+                          Click below to add your products with exact size, color, price, and stock units.
                         </p>
                         <div className="flex items-center justify-center gap-2 pt-2">
                           <button
-                            onClick={handleSeedCatalog}
-                            disabled={seeding}
-                            className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs flex items-center gap-2 shadow-lg"
+                            onClick={handleOpenAddModal}
+                            className="px-4 py-2 rounded-xl bg-white hover:bg-zinc-200 text-black font-extrabold text-xs flex items-center gap-2 shadow-lg"
                           >
-                            <RefreshCw className={`w-3.5 h-3.5 ${seeding ? 'animate-spin' : ''}`} />
-                            <span>{seeding ? 'Loading Products...' : 'Populate Sample Catalog & Stock'}</span>
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>Add New Product</span>
                           </button>
                         </div>
                       </div>
@@ -584,9 +599,14 @@ export default function AdminProducts() {
                         </td>
 
                         <td className="py-3 px-4">
-                          <span className={`font-bold ${p.total_stock <= 5 ? 'text-amber-400' : 'text-emerald-400'}`}>
+                          <span className={`font-bold block ${p.total_stock <= 5 ? 'text-amber-400' : 'text-emerald-400'}`}>
                             {p.total_stock} Units
                           </span>
+                          {p.variants?.length > 0 && (
+                            <span className="text-[10px] text-zinc-400 font-mono block truncate max-w-[160px]">
+                              {p.variants.map((v) => `${v.size}:${v.stock_quantity}`).join(' • ')}
+                            </span>
+                          )}
                         </td>
 
                         <td className="py-3 px-4 text-right space-x-2 whitespace-nowrap">
@@ -696,7 +716,7 @@ export default function AdminProducts() {
                             type="button"
                             onClick={() => {
                               const updated = [...adjustForm.variants];
-                              updated[i].new_stock = Math.max(0, updated[i].new_stock - 1);
+                              updated[i].new_stock = Math.max(0, (parseInt(updated[i].new_stock, 10) || 0) - 1);
                               setAdjustForm({ ...adjustForm, variants: updated });
                             }}
                             className="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white font-bold flex items-center justify-center"
@@ -710,7 +730,8 @@ export default function AdminProducts() {
                             value={v.new_stock}
                             onChange={(e) => {
                               const updated = [...adjustForm.variants];
-                              updated[i].new_stock = Math.max(0, parseInt(e.target.value, 10) || 0);
+                              const raw = e.target.value;
+                              updated[i].new_stock = raw === '' ? '' : Math.max(0, parseInt(raw, 10) || 0);
                               setAdjustForm({ ...adjustForm, variants: updated });
                             }}
                             className="w-16 bg-zinc-900 border border-zinc-700 py-1 text-center text-xs font-mono font-bold text-white rounded-lg"
@@ -720,7 +741,7 @@ export default function AdminProducts() {
                             type="button"
                             onClick={() => {
                               const updated = [...adjustForm.variants];
-                              updated[i].new_stock = updated[i].new_stock + 1;
+                              updated[i].new_stock = (parseInt(updated[i].new_stock, 10) || 0) + 1;
                               setAdjustForm({ ...adjustForm, variants: updated });
                             }}
                             className="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white font-bold flex items-center justify-center"
@@ -768,9 +789,9 @@ export default function AdminProducts() {
                 </button>
               </div>
 
-              {statusMsg && (
+              {modalError && (
                 <div className="p-3 bg-red-950/60 border border-red-800 text-red-200 text-xs rounded-xl">
-                  {statusMsg}
+                  {modalError}
                 </div>
               )}
 
@@ -952,14 +973,18 @@ export default function AdminProducts() {
                         <div className="col-span-3">
                           <input
                             type="number"
-                            placeholder="Initial Stock"
+                            min="0"
+                            placeholder="Units"
                             value={row.stock_quantity}
-                            onChange={(e) => handleVariantChange(idx, 'stock_quantity', Number(e.target.value))}
-                            className="w-full bg-[#1c1c28] border border-zinc-700 text-white px-2 py-1.5 text-xs rounded-lg"
+                            onChange={(e) => {
+                              const raw = e.target.value;
+                              handleVariantChange(idx, 'stock_quantity', raw === '' ? '' : Math.max(0, parseInt(raw, 10) || 0));
+                            }}
+                            className="w-full bg-[#1c1c28] border border-zinc-700 text-white px-2 py-1.5 text-xs rounded-lg font-mono font-bold"
                           />
                         </div>
                         <div className="col-span-2 text-right">
-                          <span className="text-[10px] text-zinc-400">Threshold: 5</span>
+                          <span className="text-[10px] text-zinc-400">Units</span>
                         </div>
                         <div className="col-span-1 text-center">
                           <button
@@ -972,6 +997,13 @@ export default function AdminProducts() {
                         </div>
                       </div>
                     ))}
+                  </div>
+
+                  <div className="flex items-center justify-between px-3 py-2 bg-emerald-950/30 border border-emerald-800/50 rounded-xl text-xs">
+                    <span className="text-zinc-300 font-semibold">Total Initial Stock Across All Variants:</span>
+                    <span className="font-mono font-black text-emerald-400">
+                      {variantsList.reduce((acc, row) => acc + (parseInt(row.stock_quantity, 10) || 0), 0)} Units
+                    </span>
                   </div>
                 </div>
 

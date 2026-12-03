@@ -5,8 +5,10 @@ import Hero3DScene from '../components/3d/Hero3DScene';
 import ProductCard from '../components/storefront/ProductCard';
 import InstagramGallery from '../components/storefront/InstagramGallery';
 import ContactSection from '../components/storefront/ContactSection';
+import { useSettings } from '../context/SettingsContext';
 
 export default function Home() {
+  const { whyShopTitle, whyShopSubtitle, teesBrand, giftsBrand } = useSettings();
   const [featuredProducts, setFeaturedProducts] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -37,7 +39,7 @@ export default function Home() {
             <div>
               <div className="flex items-center gap-2 text-[11px] sm:text-xs font-bold text-zinc-600 tracking-wider uppercase mb-1">
                 <Shirt className="w-4 h-4 text-zinc-950 flex-shrink-0" />
-                <span>NANOVA TEES • WEAR YOUR VIBE.</span>
+                <span>{teesBrand.name} • {teesBrand.tagline}</span>
               </div>
               <h2 className="text-2xl sm:text-3xl font-black font-syne text-zinc-950 tracking-tight">
                 FEATURED STREETWEAR DROPS
@@ -75,7 +77,7 @@ export default function Home() {
             <div>
               <div className="flex items-center gap-2 text-[11px] sm:text-xs font-bold text-amber-700 tracking-wider uppercase mb-1">
                 <Sparkles className="w-4 h-4 flex-shrink-0" />
-                <span>SURPRISE NANOVA • MAKE EVERY MOMENT SPECIAL.</span>
+                <span>{giftsBrand.name} • {giftsBrand.tagline}</span>
               </div>
               <h2 className="text-2xl sm:text-3xl font-black font-outfit text-zinc-950 tracking-tight">
                 CURATED CELEBRATION HAMPERS
@@ -114,10 +116,10 @@ export default function Home() {
               BUILT FOR EXCELLENCE
             </span>
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black font-syne text-zinc-950 tracking-tight">
-              WHY SHOP WITH NANOVA?
+              {whyShopTitle}
             </h2>
             <p className="text-sm text-zinc-600">
-              A single platform powering two dedicated storefronts with precision quality control, 3D previews, and verified manual UPI payments.
+              {whyShopSubtitle}
             </p>
           </div>
 

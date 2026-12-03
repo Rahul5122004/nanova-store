@@ -142,19 +142,10 @@ export default function TrackOrder() {
                   href={`/api/orders/${order.id}/invoice`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 text-xs font-bold flex items-center gap-1.5 transition shadow-sm"
+                  className="px-4 py-2 rounded-xl bg-white hover:bg-zinc-200 text-black text-xs font-bold flex items-center gap-1.5 transition shadow-sm"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>Bill &amp; Thank You Card (PDF)</span>
-                </a>
-
-                <a
-                  href={`/api/orders/${order.id}/thank-you-card`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-black text-xs font-bold flex items-center gap-1.5 transition shadow-sm"
-                >
-                  <span>Thank You Card (PDF)</span>
+                  <span>Download Bill &amp; Thank Card (PDF)</span>
                 </a>
               </div>
             </div>

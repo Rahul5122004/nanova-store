@@ -39,16 +39,22 @@ router.get('/dashboard', authenticateAdmin, async (req, res) => {
     }
 
     let dateCondition = '';
+    let expDateCondition = '';
     const isSqlite = getActiveClient() === 'sqlite';
     if (startDate && endDate) {
       dateCondition = ' AND DATE(o.created_at) BETWEEN ? AND ?';
+      expDateCondition = ' AND DATE(e.expense_date) BETWEEN ? AND ?';
       params.push(startDate, endDate);
+      expParams.push(startDate, endDate);
     } else if (timeframe === 'today') {
       dateCondition = isSqlite ? " AND DATE(o.created_at) = DATE('now')" : " AND DATE(o.created_at) = CURRENT_DATE";
+      expDateCondition = isSqlite ? " AND DATE(e.expense_date) = DATE('now')" : " AND DATE(e.expense_date) = CURRENT_DATE";
     } else if (timeframe === 'week') {
       dateCondition = isSqlite ? " AND DATE(o.created_at) >= DATE('now', '-7 days')" : " AND DATE(o.created_at) >= DATE_SUB(CURRENT_DATE, INTERVAL 7 DAY)";
+      expDateCondition = isSqlite ? " AND DATE(e.expense_date) >= DATE('now', '-7 days')" : " AND DATE(e.expense_date) >= DATE_SUB(CURRENT_DATE, INTERVAL 7 DAY)";
     } else if (timeframe === 'month') {
       dateCondition = isSqlite ? " AND DATE(o.created_at) >= DATE('now', '-30 days')" : " AND DATE(o.created_at) >= DATE_SUB(CURRENT_DATE, INTERVAL 30 DAY)";
+      expDateCondition = isSqlite ? " AND DATE(e.expense_date) >= DATE('now', '-30 days')" : " AND DATE(e.expense_date) >= DATE_SUB(CURRENT_DATE, INTERVAL 30 DAY)";
     }
 
     // 1. Total Sales Revenue (Excluding Cancelled)
@@ -76,7 +82,7 @@ router.get('/dashboard', authenticateAdmin, async (req, res) => {
       `SELECT COALESCE(SUM(e.amount), 0) as total_expenses
        FROM expenses e
        LEFT JOIN brands b ON e.brand_id = b.id
-       WHERE 1=1 ${brandExpCondition}`,
+       WHERE 1=1 ${brandExpCondition} ${expDateCondition}`,
       expParams
     );
 
@@ -89,7 +95,9 @@ router.get('/dashboard', authenticateAdmin, async (req, res) => {
        FROM products p
        JOIN product_variants pv ON p.id = pv.product_id
        JOIN brands b ON p.brand_id = b.id
-       WHERE p.is_active = 1 ${brandProdCondition}`,
+       WHERE p.is_active = 1
+         AND (p.slug NOT LIKE 'manual-custom-%' AND p.sku NOT LIKE 'MANUAL-%')
+         ${brandProdCondition}`,
       prodParams
     );
 

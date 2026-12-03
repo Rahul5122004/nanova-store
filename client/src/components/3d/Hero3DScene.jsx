@@ -4,7 +4,7 @@ import { ArrowRight, Shirt, Sparkles, CheckCircle2, Eye, Flame, Heart } from 'lu
 import { useSettings } from '../../context/SettingsContext';
 
 export default function Hero3DScene() {
-  const { homeHeroTitle, homeHeroSubtitle, teesBrand, giftsBrand } = useSettings();
+  const { homeHeroBadge, homeHeroTitle, homeHeroSubtitle, teesBrand, giftsBrand } = useSettings();
   // Tees showcase active selection
   const [activeTeeIdx, setActiveTeeIdx] = useState(0);
   const teeItems = [
@@ -78,7 +78,7 @@ export default function Hero3DScene() {
         <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-12 space-y-3 sm:space-y-4">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-100 border border-zinc-200 text-[11px] sm:text-xs font-semibold text-zinc-800 shadow-sm max-w-full">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse flex-shrink-0"></span>
-            <span className="truncate">Original N Brand Identity • Two Specialized Stores</span>
+            <span className="truncate">{homeHeroBadge}</span>
           </div>
 
           <h1 className="text-2xl sm:text-4xl lg:text-5xl xl:text-6xl font-black font-syne text-zinc-950 tracking-tight leading-[1.12] uppercase break-words">

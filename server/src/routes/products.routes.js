@@ -228,25 +228,34 @@ router.post(
       // If variants array is empty, automatically create a standard variant with directUnits
       if (!Array.isArray(variantsList) || variantsList.length === 0) {
         variantsList = [
-          { size: 'Standard', color: 'Default', color_hex: '#ffffff', stock_quantity: directUnits || 10, low_stock_threshold: 5 }
+          { size: 'Standard', color: 'Default', color_hex: '#ffffff', stock_quantity: directUnits, low_stock_threshold: 5 }
         ];
       }
 
       const createdVariantsInfo = [];
-      for (const v of variantsList) {
-        const vSku = `${finalSku}-${(v.size || 'STD').replace(/\s+/g, '')}-${(v.color || 'CLR').replace(/\s+/g, '')}`.toUpperCase();
-        const initStock = Number(v.stock_quantity || 0);
+      const usedSkus = new Set();
+      for (let idx = 0; idx < variantsList.length; idx++) {
+        const v = variantsList[idx];
+        const cleanSize = (v.size || 'Standard').trim();
+        const cleanColor = (v.color || 'Default').trim();
+        let vSku = `${finalSku}-${cleanSize.replace(/\s+/g, '')}-${cleanColor.replace(/\s+/g, '')}`.toUpperCase();
+        if (usedSkus.has(vSku)) {
+          vSku = `${vSku}-${idx + 1}`;
+        }
+        usedSkus.add(vSku);
+
+        const initStock = Math.max(0, Number(v.stock_quantity || 0));
 
         const vRes = await query(
           `INSERT INTO product_variants (product_id, size, color, color_hex, sku, stock_quantity, purchased_quantity, sold_quantity, low_stock_threshold)
            VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)`,
-          [productId, v.size, v.color, v.color_hex || '#000000', vSku, initStock, initStock, v.low_stock_threshold || 5]
+          [productId, cleanSize, cleanColor, v.color_hex || '#000000', vSku, initStock, initStock, v.low_stock_threshold || 5]
         );
 
         createdVariantsInfo.push({
           variantId: vRes.insertId,
-          size: v.size || 'Standard',
-          color: v.color || 'Default',
+          size: cleanSize,
+          color: cleanColor,
           stock: initStock
         });
 
@@ -360,20 +369,20 @@ router.put(
           updated_at = CURRENT_TIMESTAMP
         WHERE id = ?`,
         [
-          brand_id,
-          category_id,
-          name,
-          sku,
-          description,
-          purchase_cost,
-          selling_price,
+          brand_id ?? null,
+          category_id ?? null,
+          name ?? null,
+          sku ?? null,
+          description ?? null,
+          purchase_cost ?? null,
+          selling_price ?? null,
           singleImgUrl,
-          is_active,
-          is_featured,
-          is_new_arrival,
-          is_best_seller,
-          customization_allowed,
-          customization_placeholder,
+          is_active ?? null,
+          is_featured ?? null,
+          is_new_arrival ?? null,
+          is_best_seller ?? null,
+          customization_allowed ?? null,
+          customization_placeholder ?? null,
           id
         ]
       );

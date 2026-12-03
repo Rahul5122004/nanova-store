@@ -89,7 +89,14 @@ router.post(
       }
 
       const receiptUrl = req.file ? `/uploads/expenses/${req.file.filename}` : null;
-      const parsedBrandId = brand_id && brand_id !== 'common' && brand_id !== '' ? brand_id : null;
+      const parsedBrandId =
+        brand_id && brand_id !== 'common' && brand_id !== ''
+          ? brand_id === 'nanova_tees'
+            ? 1
+            : brand_id === 'surprise_nanova'
+            ? 2
+            : Number(brand_id)
+          : null;
 
       const result = await query(
         `INSERT INTO expenses (brand_id, category, amount, expense_date, description, receipt_url, created_by)

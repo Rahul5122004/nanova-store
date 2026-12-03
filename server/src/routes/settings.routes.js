@@ -2,6 +2,7 @@ import express from 'express';
 import { query, getOne } from '../db/index.js';
 import { authenticateAdmin } from '../middleware/auth.js';
 import { getSocketIO } from '../services/notificationService.js';
+import { getBrandPin } from './auth.routes.js';
 
 const router = express.Router();
 
@@ -14,8 +15,11 @@ router.get('/', async (req, res) => {
     const settingsRows = await query('SELECT setting_key, setting_value, setting_group FROM business_settings');
 
     const settings = {};
+    const sensitiveKeys = new Set(['tees_dashboard_pin', 'gifts_dashboard_pin', 'email_smtp_pass']);
     settingsRows.forEach((r) => {
-      settings[r.setting_key] = r.setting_value;
+      if (!sensitiveKeys.has(r.setting_key)) {
+        settings[r.setting_key] = r.setting_value;
+      }
     });
 
     res.json({
@@ -222,6 +226,88 @@ router.post('/seed-catalog', authenticateAdmin, async (req, res) => {
     });
   } catch (err) {
     console.error('[Seed Catalog Error]:', err);
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+/**
+ * Admin: Brand-Specific & PIN-Protected Clear Data
+ * POST /api/settings/clear-brand-data
+ * Body: { brand: 'nanova_tees' | 'surprise_nanova', target: 'products' | 'orders' | 'expenses' | 'customers' | 'all', pin }
+ */
+router.post('/clear-brand-data', authenticateAdmin, async (req, res) => {
+  try {
+    const { brand, target, pin } = req.body;
+
+    if (!brand || !target || !pin) {
+      return res.status(400).json({
+        success: false,
+        message: 'Store brand, data target, and Manager PIN are required.'
+      });
+    }
+
+    const validPin = await getBrandPin(brand);
+    if (String(pin).trim() !== validPin) {
+      return res.status(403).json({
+        success: false,
+        message: `Invalid Manager PIN for ${brand === 'surprise_nanova' ? 'Gift Store (Surprise Nanova)' : 'T-Shirt Store (Nanova Tees)'}.`
+      });
+    }
+
+    const brandId = brand === 'surprise_nanova' ? 2 : 1;
+    const storeLabel = brand === 'surprise_nanova' ? 'Surprise Nanova (Gifts)' : 'Nanova Tees (T-Shirts)';
+
+    try {
+      await query('PRAGMA foreign_keys = OFF');
+    } catch (_) {}
+
+    if (target === 'products' || target === 'all') {
+      await query('DELETE FROM inventory_transactions WHERE brand_id = ?', [brandId]);
+      await query('DELETE FROM purchase_items WHERE product_id IN (SELECT id FROM products WHERE brand_id = ?)', [brandId]);
+      await query('DELETE FROM purchases WHERE brand_id = ?', [brandId]);
+      await query('DELETE FROM product_images WHERE product_id IN (SELECT id FROM products WHERE brand_id = ?)', [brandId]);
+      await query('DELETE FROM product_variants WHERE product_id IN (SELECT id FROM products WHERE brand_id = ?)', [brandId]);
+      await query('DELETE FROM products WHERE brand_id = ?', [brandId]);
+    }
+
+    if (target === 'orders' || target === 'all') {
+      await query('DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE brand_id = ?)', [brandId]);
+      await query('DELETE FROM invoices WHERE brand_id = ?', [brandId]);
+      await query('DELETE FROM payments WHERE order_id IN (SELECT id FROM orders WHERE brand_id = ?)', [brandId]);
+      await query('DELETE FROM orders WHERE brand_id = ?', [brandId]);
+    }
+
+    if (target === 'expenses' || target === 'all') {
+      await query('DELETE FROM expenses WHERE brand_id = ?', [brandId]);
+    }
+
+    if (target === 'customers' || target === 'all') {
+      await query(
+        `DELETE FROM customers WHERE id NOT IN (SELECT DISTINCT customer_id FROM orders WHERE customer_id IS NOT NULL)`
+      );
+      if (target === 'customers') {
+        await query('DELETE FROM customers');
+      }
+    }
+
+    try {
+      await query('PRAGMA foreign_keys = ON');
+    } catch (_) {}
+
+    const targetNames = {
+      products: 'Products & Stock',
+      orders: 'Orders, Bills & Invoices',
+      expenses: 'Operating Expenses',
+      customers: 'Customer Directory',
+      all: 'ALL Store Data'
+    };
+
+    res.json({
+      success: true,
+      message: `${storeLabel} — ${targetNames[target] || target} cleared successfully!`
+    });
+  } catch (err) {
+    console.error('[Clear Brand Data Error]:', err);
     res.status(500).json({ success: false, message: err.message });
   }
 });

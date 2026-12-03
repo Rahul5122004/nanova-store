@@ -3,7 +3,7 @@ import { Phone, MessageCircle, Instagram, Clock, ShieldCheck, Shirt, Sparkles } 
 import { useSettings } from '../../context/SettingsContext';
 
 export default function ContactSection() {
-  const { teesBrand, giftsBrand, contactEmail } = useSettings();
+  const { teesBrand, giftsBrand, contactEmail, contactHeading, contactSubtitle } = useSettings();
 
   const cleanPhone = (p) => (p || '').replace(/\D/g, '');
 
@@ -21,10 +21,10 @@ export default function ContactSection() {
             DIRECT CUSTOMER SUPPORT
           </span>
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-black font-syne text-zinc-950 tracking-tight mt-2 mb-3 sm:mb-4">
-            WE ARE HERE FOR YOU
+            {contactHeading}
           </h2>
           <p className="text-xs sm:text-sm text-zinc-600">
-            Reach out directly for order assistance, sizing guidance, custom t-shirt prints, or bespoke surprise gift hampers.
+            {contactSubtitle}
           </p>
         </div>
 

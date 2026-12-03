@@ -121,9 +121,58 @@ function drawCornerRibbon(doc, x, y, flipX = false, flipY = false) {
 }
 
 /**
- * Render the Compact Luxury Thank You Card with Official Nanova Logo
+ * Render the Official Luxury Gift & Thank You Card using the client's custom artwork images
  */
 async function renderThankYouCard(doc, fonts, order, cardX, cardY, cardW, cardH) {
+  const frontPath = path.join(__dirname, '../../assets/cards/gift-card-front.png');
+  const backPath = path.join(__dirname, '../../assets/cards/gift-card-back.png');
+  const hasFront = fs.existsSync(frontPath);
+  const hasBack = fs.existsSync(backPath);
+
+  if (hasFront || hasBack) {
+    // Draw subtle luxury outer container
+    doc.roundedRect(cardX, cardY, cardW, cardH, 8)
+       .fillAndStroke('#FAF6EE', '#C89D35');
+
+    const padX = 12;
+    const padY = 10;
+    const innerW = cardW - padX * 2;
+    const innerH = cardH - padY * 2 - 14; // Reserve 14pt at bottom for Card Ref footer
+
+    if (hasFront && hasBack) {
+      // Fit Front (1024x488 -> aspect 2.098) and Back (1024x512 -> aspect 2.0) stacked vertically & centered
+      const gap = 8;
+      const maxImgW = Math.min(innerW, Math.floor((innerH - gap) / 0.98));
+      const frontH = Math.round(maxImgW * (488 / 1024));
+      const backH = Math.round(maxImgW * (512 / 1024));
+      const totalImgsH = frontH + gap + backH;
+      const startX = cardX + (cardW - maxImgW) / 2;
+      const startY = cardY + padY + Math.max(0, (innerH - totalImgsH) / 2);
+
+      doc.image(frontPath, startX, startY, { width: maxImgW, height: frontH });
+      doc.image(backPath, startX, startY + frontH + gap, { width: maxImgW, height: backH });
+    } else {
+      const singlePath = hasFront ? frontPath : backPath;
+      const singleW = Math.min(innerW, Math.floor(innerH / 0.5));
+      const singleH = Math.round(singleW * 0.5);
+      const startX = cardX + (cardW - singleW) / 2;
+      const startY = cardY + padY + Math.max(0, (innerH - singleH) / 2);
+      doc.image(singlePath, startX, startY, { width: singleW, height: singleH });
+    }
+
+    // Compact luxury caption strip at bottom of card frame
+    const capY = cardY + cardH - 16;
+    const cardNo = `SN-${order.order_number.replace('NAN-', '')}`;
+    doc.fillColor('#6E4F1E')
+       .font(fonts.sansBold)
+       .fontSize(7)
+       .text(`THANK YOU FOR SHOPPING WITH US  •  CARD REF: ${cardNo}  •  ORDER #${order.order_number}`, cardX + 8, capY, {
+         align: 'center',
+         width: cardW - 16
+       });
+    return;
+  }
+
   const isTees = order.brand_code === 'nanova_tees';
 
   // Palette: Luxury warm champagne gold
@@ -527,7 +576,6 @@ export async function generateInvoicePdf(orderId) {
   const summaryRows = [
     { label: 'Subtotal:', value: formatINR(order.subtotal) },
     { label: 'Delivery Charges:', value: order.delivery_charges > 0 ? formatINR(order.delivery_charges) : 'FREE' },
-    { label: 'Discount:', value: order.discount_amount > 0 ? `- ${formatINR(order.discount_amount)}` : 'Rs. 0.00' },
     { label: 'Final Total:', value: formatINR(order.final_amount), bold: true }
   ];
 
@@ -572,10 +620,11 @@ export async function generateInvoicePdf(orderId) {
      .text('*  THANK YOU CARD (Cut & Place with Gift)  *', badgeX, cutLineY - 3, { align: 'center', width: badgeW });
 
   // ==========================================
-  // SECTION 3: THE COMPACT LUXURY THANK YOU CARD (WITH LOGO)
+  // SECTION 3: OFFICIAL LUXURY GIFT & THANK YOU CARD (ATTACHED WITH BILL)
   // ==========================================
   const cardY = cutLineY + 12;
-  const cardH = 225; // Clean, compact, cute gift card size!
+  const pageBottomMargin = 805;
+  const cardH = Math.max(240, Math.min(440, pageBottomMargin - cardY));
 
   await renderThankYouCard(doc, fonts, order, marginX, cardY, contentW, cardH);
 
@@ -599,9 +648,9 @@ export async function generateInvoicePdf(orderId) {
       overflowY += 22;
     }
 
-    // Render Standalone Keepsake Card on Page 2
+    // Render Keepsake Card on Page 2
     overflowY += 25;
-    await renderThankYouCard(doc, fonts, order, marginX, overflowY, contentW, 225);
+    await renderThankYouCard(doc, fonts, order, marginX, overflowY, contentW, 380);
   }
 
   doc.end();

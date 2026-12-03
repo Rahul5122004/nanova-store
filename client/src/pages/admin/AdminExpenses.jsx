@@ -12,6 +12,8 @@ export default function AdminExpenses() {
   const [brandFilter, setBrandFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('ALL');
   const [showModal, setShowModal] = useState(false);
+  const [toastMsg, setToastMsg] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const [formData, setFormData] = useState({
     brand_id: '1',
@@ -21,6 +23,18 @@ export default function AdminExpenses() {
     description: ''
   });
   const [receiptFile, setReceiptFile] = useState(null);
+
+  const handleOpenAddModal = () => {
+    setFormData({
+      brand_id: brandFilter === 'surprise_nanova' ? '2' : '1',
+      category: 'PACKAGING',
+      amount: '',
+      expense_date: new Date().toISOString().split('T')[0],
+      description: ''
+    });
+    setReceiptFile(null);
+    setShowModal(true);
+  };
 
   const loadExpenses = () => {
     setLoading(true);
@@ -44,20 +58,30 @@ export default function AdminExpenses() {
 
   const handleCreate = async (e) => {
     e.preventDefault();
+    setSaving(true);
     try {
       const fd = new FormData();
       Object.entries(formData).forEach(([k, v]) => fd.append(k, v));
       if (receiptFile) fd.append('receipt', receiptFile);
 
-      await fetch('/api/expenses', {
+      const res = await fetch('/api/expenses', {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
         body: fd
       });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.message || 'Failed to save expense.');
+      }
+
+      const storeName = formData.brand_id === '2' ? 'Surprise Nanova (Gift Dashboard)' : 'Nanova Tees (T-Shirt Dashboard)';
+      setToastMsg(`Expense of ₹${Number(formData.amount).toFixed(2)} recorded & added to ${storeName}!`);
+      setTimeout(() => setToastMsg(''), 4000);
 
       setShowModal(false);
+      setReceiptFile(null);
       setFormData({
-        brand_id: '1',
+        brand_id: brandFilter === 'surprise_nanova' ? '2' : '1',
         category: 'PACKAGING',
         amount: '',
         expense_date: new Date().toISOString().split('T')[0],
@@ -66,6 +90,8 @@ export default function AdminExpenses() {
       loadExpenses();
     } catch (err) {
       alert(err.message);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -90,12 +116,36 @@ export default function AdminExpenses() {
           </div>
 
           <button
-            onClick={() => setShowModal(true)}
+            onClick={handleOpenAddModal}
             className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-white dark:hover:bg-zinc-200 dark:text-black font-bold text-xs transition shadow-sm"
           >
             <Plus className="w-4 h-4" />
             <span>Record New Expense</span>
           </button>
+        </div>
+
+        {toastMsg && (
+          <div className="p-3.5 rounded-2xl bg-emerald-950/80 border border-emerald-700 text-emerald-200 text-xs font-bold flex items-center justify-between">
+            <span>✓ {toastMsg}</span>
+            <button onClick={() => setToastMsg('')} className="p-1 text-emerald-400 hover:text-white">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
+        {/* Total Expenses Summary Pill */}
+        <div className="bg-[#0c0c11] border border-zinc-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-white shadow-lg">
+          <div>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">
+              Total Filtered Overhead Expenses
+            </span>
+            <span className="text-xs text-zinc-400">
+              Automatically deducted in the matching Store Dashboard Net Profit calculation
+            </span>
+          </div>
+          <span className="text-2xl font-black font-outfit text-red-400">
+            ₹{Number(totalExpenses || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+          </span>
         </div>
 
         {/* Category Breakdown Cards */}
@@ -233,15 +283,17 @@ export default function AdminExpenses() {
             <div className="bg-white dark:bg-[#0f0f14] border border-zinc-200 dark:border-zinc-800 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl text-zinc-900 dark:text-zinc-100">
               <h3 className="text-base font-bold text-zinc-900 dark:text-white">Record Operating Expense</h3>
               <form onSubmit={handleCreate} className="space-y-3">
-                <select
-                  value={formData.brand_id}
-                  onChange={(e) => setFormData({ ...formData, brand_id: e.target.value })}
-                  className="w-full glass-input px-3 py-2 text-xs rounded-xl"
-                >
-                  <option value="1">NANOVA TEES</option>
-                  <option value="2">SURPRISE NANOVA</option>
-                  <option value="common">Common / Enterprise Wide</option>
-                </select>
+                <div className="space-y-1">
+                  <label className="text-[11px] font-bold text-zinc-500 uppercase">Select Store Dashboard *</label>
+                  <select
+                    value={formData.brand_id}
+                    onChange={(e) => setFormData({ ...formData, brand_id: e.target.value })}
+                    className="w-full glass-input px-3 py-2 text-xs rounded-xl font-bold"
+                  >
+                    <option value="1">NANOVA TEES (T-Shirt Dashboard)</option>
+                    <option value="2">SURPRISE NANOVA (Gift Dashboard)</option>
+                  </select>
+                </div>
 
                 <select
                   value={formData.category}
@@ -291,7 +343,7 @@ export default function AdminExpenses() {
 
                 <div className="flex justify-end gap-2 pt-2">
                   <button type="button" onClick={() => setShowModal(false)} className="px-4 py-2 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 text-xs rounded-xl font-bold">Cancel</button>
-                  <button type="submit" className="px-5 py-2 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-white dark:hover:bg-zinc-200 dark:text-black font-bold text-xs rounded-xl transition shadow-sm">Save</button>
+                  <button type="submit" disabled={saving} className="px-5 py-2 bg-zinc-900 hover:bg-zinc-800 text-white dark:bg-white dark:hover:bg-zinc-200 dark:text-black font-bold text-xs rounded-xl transition shadow-sm disabled:opacity-50">{saving ? 'Saving...' : 'Save Expense'}</button>
                 </div>
               </form>
             </div>

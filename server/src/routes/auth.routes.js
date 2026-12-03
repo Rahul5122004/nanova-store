@@ -180,4 +180,97 @@ router.post('/setup', async (req, res) => {
   }
 });
 
+/**
+ * Helper to fetch configured Brand Manager PIN (with official defaults)
+ */
+export async function getBrandPin(brandCode) {
+  const key = brandCode === 'surprise_nanova' ? 'gifts_dashboard_pin' : 'tees_dashboard_pin';
+  const defaultPin = brandCode === 'surprise_nanova' ? 'Naveen008' : 'Naveen007';
+  try {
+    const row = await getOne('SELECT setting_value FROM business_settings WHERE setting_key = ?', [key]);
+    return row?.setting_value || defaultPin;
+  } catch (_) {
+    return defaultPin;
+  }
+}
+
+/**
+ * Verify Manager PIN for Dashboard or Clear Data
+ * POST /api/auth/verify-pin
+ */
+router.post('/verify-pin', authenticateAdmin, async (req, res) => {
+  try {
+    const { brand, pin } = req.body;
+    if (!pin || !String(pin).trim()) {
+      return res.status(400).json({ success: false, message: 'Manager PIN / Password is required.' });
+    }
+
+    const inputPin = String(pin).trim();
+
+    if (brand === 'any') {
+      const teesPin = await getBrandPin('nanova_tees');
+      const giftsPin = await getBrandPin('surprise_nanova');
+      if (inputPin === teesPin || inputPin === giftsPin) {
+        return res.json({ success: true, message: 'Manager PIN verified.' });
+      }
+      return res.status(401).json({ success: false, message: 'Incorrect Manager PIN.' });
+    }
+
+    const validPin = await getBrandPin(brand);
+    if (inputPin !== validPin) {
+      return res.status(401).json({
+        success: false,
+        message: `Incorrect PIN for ${brand === 'surprise_nanova' ? 'Gift Store' : 'T-Shirt Store'}.`
+      });
+    }
+
+    res.json({ success: true, message: 'Manager PIN verified successfully.' });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+/**
+ * Update Manager PIN for T-Shirt or Gift Dashboard & Clear Data
+ * PUT /api/auth/update-brand-pin
+ */
+router.put('/update-brand-pin', authenticateAdmin, async (req, res) => {
+  try {
+    const { brand, current_pin, new_pin } = req.body;
+    if (!brand || !current_pin || !new_pin || String(new_pin).trim().length < 4) {
+      return res.status(400).json({
+        success: false,
+        message: 'Store brand, current PIN, and new PIN (min 4 characters) are required.'
+      });
+    }
+
+    const validPin = await getBrandPin(brand);
+    if (String(current_pin).trim() !== validPin) {
+      return res.status(401).json({
+        success: false,
+        message: 'Current store PIN is incorrect.'
+      });
+    }
+
+    const key = brand === 'surprise_nanova' ? 'gifts_dashboard_pin' : 'tees_dashboard_pin';
+    await query(
+      `INSERT INTO business_settings (setting_key, setting_value) VALUES (?, ?)
+       ON DUPLICATE KEY UPDATE setting_value = ?`,
+      [key, String(new_pin).trim(), String(new_pin).trim()]
+    ).catch(async () => {
+      await query(
+        `INSERT OR REPLACE INTO business_settings (setting_key, setting_value) VALUES (?, ?)`,
+        [key, String(new_pin).trim()]
+      );
+    });
+
+    res.json({
+      success: true,
+      message: `${brand === 'surprise_nanova' ? 'Gift Store' : 'T-Shirt Store'} PIN updated successfully!`
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 export default router;

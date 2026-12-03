@@ -5,7 +5,7 @@ import Logo from './Logo';
 import { useSettings } from '../../context/SettingsContext';
 
 export default function Footer() {
-  const { teesBrand, giftsBrand, contactEmail } = useSettings();
+  const { teesBrand, giftsBrand, contactEmail, footerAboutText } = useSettings();
 
   const cleanPhone = (p) => (p || '').replace(/\D/g, '');
   const teesPhoneDigits = cleanPhone(teesBrand.phone);
@@ -22,7 +22,7 @@ export default function Footer() {
           <div className="lg:col-span-1 space-y-4">
             <Logo variant="unified" size="large" />
             <p className="text-zinc-400 leading-relaxed text-xs">
-              One destination. Two distinct experiences. Premium streetwear fashion and handcrafted surprise gifting united by one visionary standard.
+              {footerAboutText}
             </p>
             <div className="pt-2 flex items-center gap-2 text-zinc-400 text-[11px]">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
