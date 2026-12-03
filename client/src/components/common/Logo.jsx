@@ -1,16 +1,16 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 
-export default function Logo({ variant = 'unified', size = 'default', showTagline = true, tone = 'light' }) {
+export default function Logo({ variant = 'unified', size = 'default', showTagline = true, tone = 'light', compact = false }) {
   const isTees = variant === 'tees';
   const isSurprise = variant === 'surprise';
   const isDarkTone = tone === 'dark';
 
   const symbolClass = size === 'large' ? 'w-10 h-10 sm:w-12 sm:h-12' : size === 'small' ? 'w-7 h-7' : 'w-8 h-8 sm:w-10 sm:h-10';
-  const textClass = size === 'large' ? 'text-xl sm:text-2xl' : size === 'small' ? 'text-base sm:text-lg' : 'text-base sm:text-xl';
+  const textClass = size === 'large' ? 'text-xl sm:text-2xl' : size === 'small' ? 'text-sm sm:text-base' : 'text-base sm:text-xl';
 
   return (
-    <Link to="/" className="flex items-center gap-2 sm:gap-2.5 group select-none min-w-0 flex-shrink-0">
+    <Link to="/" className="flex items-center gap-2 sm:gap-2.5 group select-none min-w-0">
       {/* Official Uploaded N-Shaped Logo Symbol inside Circular/Rounded Gold-Rimmed Badge */}
       <div
         className={`relative ${symbolClass} flex-shrink-0 transition-transform duration-300 group-hover:scale-105 flex items-center justify-center rounded-full bg-[#0A0A0D] p-1 border-2 ${
@@ -53,8 +53,8 @@ export default function Logo({ variant = 'unified', size = 'default', showTaglin
 
         {variant === 'unified' && (
           <>
-            <span className={`font-syne font-black tracking-widest leading-tight truncate ${textClass} ${isDarkTone ? 'text-white' : 'text-[#0A463E]'}`}>
-              NANOVA <span className={isDarkTone ? 'text-amber-300' : 'text-[#B58E2B]'}>STORE</span>
+            <span className={`font-syne font-black tracking-wider leading-tight truncate ${textClass} ${isDarkTone ? 'text-white' : 'text-[#0A463E]'}`}>
+              NANOVA{!compact && <> <span className={isDarkTone ? 'text-amber-300' : 'text-[#B58E2B]'}>STORE</span></>}
             </span>
             {showTagline && (
               <span className={`hidden sm:block text-[9px] uppercase font-bold tracking-[0.2em] truncate ${isDarkTone ? 'text-zinc-400' : 'text-[#9A7418]'}`}>

@@ -123,11 +123,11 @@ export default function AdminLayout({ children, activeBrand, onSelectBrand }) {
     <div className="min-h-screen bg-canvas-pattern text-zinc-900 dark:text-zinc-100 flex flex-col md:flex-row transition-colors relative">
       {/* SIDEBAR (Desktop) */}
       <aside className="hidden md:flex flex-col w-64 lg:w-72 bg-[#0c0c11] border-r border-zinc-800 text-white flex-shrink-0 z-30 transition-colors shadow-2xl">
-        {/* Sidebar Brand Header */}
-        <div className="p-5 border-b border-zinc-800 flex items-center justify-between">
-          <Logo variant="unified" size="small" showTagline={false} tone="dark" />
-          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-800">
-            ADMIN PANEL
+        {/* Sidebar Brand Header (Flush h-16 alignment with top bar) */}
+        <div className="h-16 px-4 border-b border-zinc-800 flex items-center justify-between gap-2 overflow-hidden flex-shrink-0">
+          <Logo variant="unified" size="small" showTagline={false} tone="dark" compact />
+          <span className="px-2 py-0.5 rounded-md text-[10px] font-extrabold tracking-wider bg-emerald-950 text-emerald-300 border border-emerald-800 whitespace-nowrap flex-shrink-0">
+            ADMIN
           </span>
         </div>
 
@@ -270,15 +270,15 @@ export default function AdminLayout({ children, activeBrand, onSelectBrand }) {
       {/* MAIN ADMIN CONTENT WRAPPER */}
       <div className="flex-1 flex flex-col min-w-0 bg-transparent">
         {/* Top Header */}
-        <header className="h-16 bg-[#0c0c10] border-b border-zinc-800 px-4 sm:px-6 flex items-center justify-between z-20 text-white shadow-sm">
-          <div className="flex items-center gap-3">
+        <header className="h-16 bg-[#0c0c10] border-b border-zinc-800 px-4 sm:px-6 flex items-center justify-between gap-3 z-20 text-white shadow-sm flex-shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => setMobileSidebarOpen(!mobileSidebarOpen)}
-              className="md:hidden p-2 rounded-xl text-zinc-300 hover:text-white bg-zinc-800 border border-zinc-700"
+              className="md:hidden p-2 rounded-xl text-zinc-300 hover:text-white bg-zinc-800 border border-zinc-700 flex-shrink-0"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <h2 className="text-sm font-bold text-white hidden sm:block tracking-wide">
+            <h2 className="text-sm font-bold text-white hidden sm:block tracking-wide truncate">
               Nanova Enterprise Admin
             </h2>
           </div>
@@ -379,8 +379,8 @@ export default function AdminLayout({ children, activeBrand, onSelectBrand }) {
               className="w-72 max-w-[85vw] bg-[#0c0c10] h-full p-4 flex flex-col justify-between border-r border-zinc-800 shadow-2xl text-white overflow-y-auto"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between pb-3 border-b border-zinc-800">
-                <Logo variant="unified" size="small" showTagline={false} tone="dark" />
+              <div className="flex items-center justify-between pb-3 border-b border-zinc-800 gap-2">
+                <Logo variant="unified" size="small" showTagline={false} tone="dark" compact />
                 <button onClick={() => setMobileSidebarOpen(false)} className="p-1 text-zinc-400 hover:text-white">
                   <X className="w-5 h-5" />
                 </button>
