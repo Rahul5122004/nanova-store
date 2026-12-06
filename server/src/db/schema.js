@@ -1,10 +1,13 @@
 import { query, getActiveClient } from './index.js';
 
 export async function createTablesIfNotExist() {
-  const isSqlite = getActiveClient() === 'sqlite';
+  const client = getActiveClient();
+  const isSqlite = client === 'sqlite';
+  const isPostgres = client === 'postgres';
+  const isMysql = client === 'mysql';
+  const textLongType = isMysql ? 'LONGTEXT' : 'TEXT';
 
-  // Table creation statements compatible with SQLite & MySQL
-  const statements = [
+  const rawStatements = [
     // 1. ADMINS
     `CREATE TABLE IF NOT EXISTS admins (
       id INTEGER PRIMARY KEY ${isSqlite ? 'AUTOINCREMENT' : 'AUTO_INCREMENT'},
@@ -342,8 +345,25 @@ export async function createTablesIfNotExist() {
       is_active INTEGER DEFAULT 1,
       sort_order INTEGER DEFAULT 0,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );`,
+
+    // 22. PERSISTENT STORED FILES (Database-backed uploads so images survive ephemeral disk restarts)
+    `CREATE TABLE IF NOT EXISTS stored_files (
+      id INTEGER PRIMARY KEY ${isSqlite ? 'AUTOINCREMENT' : 'AUTO_INCREMENT'},
+      file_path VARCHAR(255) NOT NULL UNIQUE,
+      mime_type VARCHAR(100) NOT NULL,
+      data_base64 ${textLongType} NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );`
   ];
+
+  // Normalize DDL automatically for PostgreSQL when active
+  const statements = rawStatements.map((stmt) => {
+    if (!isPostgres) return stmt;
+    return stmt
+      .replace(/INTEGER PRIMARY KEY (?:AUTOINCREMENT|AUTO_INCREMENT)/g, 'SERIAL PRIMARY KEY')
+      .replace(/\bDATETIME\b/g, 'TIMESTAMP');
+  });
 
   for (const stmt of statements) {
     try {
@@ -358,5 +378,5 @@ export async function createTablesIfNotExist() {
     await query(`ALTER TABLE payments ADD COLUMN notes TEXT`);
   } catch (e) {}
 
-  console.log('[DB Schema] All 20 tables verified successfully.');
+  console.log(`[DB Schema] All 22 tables verified successfully (${client}).`);
 }

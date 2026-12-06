@@ -12,7 +12,10 @@ import {
   KeyRound,
   X,
   Check,
-  AlertOctagon
+  AlertOctagon,
+  Download,
+  Upload,
+  Database
 } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout';
 import { useAuth } from '../../context/AuthContext';
@@ -31,7 +34,58 @@ export default function AdminAdjust() {
   const [pinInput, setPinInput] = useState('');
   const [modalError, setModalError] = useState('');
   const [processing, setProcessing] = useState(false);
+  const [backupBusy, setBackupBusy] = useState(false);
   const [statusBanner, setStatusBanner] = useState(null);
+
+  const handleExportBackup = async () => {
+    setBackupBusy(true);
+    try {
+      const res = await fetch('/api/settings/export-backup', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!res.ok) throw new Error('Failed to download backup.');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `nanova-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setStatusBanner({ type: 'success', text: 'Full store backup (.json) downloaded with all products & images!' });
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setBackupBusy(false);
+    }
+  };
+
+  const handleImportBackup = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setBackupBusy(true);
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const res = await fetch('/api/settings/import-backup', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ data: parsed.data || parsed })
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.message || 'Restore failed.');
+      setStatusBanner({ type: 'success', text: json.message });
+    } catch (err) {
+      alert(err.message || 'Invalid backup file.');
+    } finally {
+      setBackupBusy(false);
+    }
+  };
 
   const openClearPrompt = (brand, target, storeTitle, actionTitle, description) => {
     setPinInput('');
@@ -297,6 +351,37 @@ export default function AdminAdjust() {
             >
               Clear Customers (Gift PIN)
             </button>
+          </div>
+        </div>
+
+        {/* Full Store Backup & Restore Card */}
+        <div className="bg-[#0c0c11] border border-emerald-900/60 rounded-3xl p-6 text-white shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-950/60 border border-emerald-700/60 flex items-center justify-center text-emerald-400">
+              <Database className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="font-bold text-sm text-white">Download &amp; Restore Store Backup (.json)</h3>
+              <p className="text-xs text-zinc-400">Save a complete snapshot of all products, uploaded photos, orders, customers &amp; settings.</p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={handleExportBackup}
+              disabled={backupBusy}
+              className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center gap-1.5 transition shadow-sm disabled:opacity-50"
+            >
+              <Download className="w-4 h-4" />
+              <span>{backupBusy ? 'Working...' : 'Download Full Backup'}</span>
+            </button>
+
+            <label className="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-600 text-zinc-100 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+              <Upload className="w-4 h-4 text-amber-400" />
+              <span>Restore Backup (.json)</span>
+              <input type="file" accept="application/json,.json" onChange={handleImportBackup} className="hidden" />
+            </label>
           </div>
         </div>
 

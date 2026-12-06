@@ -1,5 +1,5 @@
 import bcrypt from 'bcryptjs';
-import { initDatabase, query, getOne, getActiveClient } from './index.js';
+import { initDatabase, query, getOne, getActiveClient, syncPostgresSequences } from './index.js';
 import { createTablesIfNotExist } from './schema.js';
 
 export async function seedDatabase(force = false) {
@@ -13,7 +13,7 @@ export async function seedDatabase(force = false) {
   console.log('[Seed] Checking if seed is required...');
   const adminCountRow = await getOne('SELECT COUNT(*) as cnt FROM admins');
   const hasAdmin = Number(adminCountRow?.cnt || 0) > 0;
-  const prodCountRow = await getOne('SELECT COUNT(*) as cnt FROM products WHERE slug NOT LIKE "manual-custom-%"');
+  const prodCountRow = await getOne("SELECT COUNT(*) as cnt FROM products WHERE slug NOT LIKE 'manual-custom-%'");
   const prodCount = Number(prodCountRow?.cnt || 0);
 
   if ((hasAdmin || prodCount > 0) && !force) {
@@ -524,6 +524,19 @@ export async function seedDatabase(force = false) {
   try {
     await query('PRAGMA foreign_keys = ON');
   } catch (_) {}
+
+  await syncPostgresSequences([
+    'admins',
+    'brands',
+    'categories',
+    'suppliers',
+    'products',
+    'product_variants',
+    'inventory_transactions',
+    'purchases',
+    'purchase_items',
+    'audit_logs'
+  ]);
 
   console.log('[Seed] Database initialization and fresh catalog setup completed successfully!');
 }

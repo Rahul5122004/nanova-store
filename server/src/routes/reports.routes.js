@@ -40,7 +40,9 @@ router.get('/dashboard', authenticateAdmin, async (req, res) => {
 
     let dateCondition = '';
     let expDateCondition = '';
-    const isSqlite = getActiveClient() === 'sqlite';
+    const clientType = getActiveClient();
+    const isSqlite = clientType === 'sqlite';
+    const isPostgres = clientType === 'postgres';
     if (startDate && endDate) {
       dateCondition = ' AND DATE(o.created_at) BETWEEN ? AND ?';
       expDateCondition = ' AND DATE(e.expense_date) BETWEEN ? AND ?';
@@ -50,11 +52,27 @@ router.get('/dashboard', authenticateAdmin, async (req, res) => {
       dateCondition = isSqlite ? " AND DATE(o.created_at) = DATE('now')" : " AND DATE(o.created_at) = CURRENT_DATE";
       expDateCondition = isSqlite ? " AND DATE(e.expense_date) = DATE('now')" : " AND DATE(e.expense_date) = CURRENT_DATE";
     } else if (timeframe === 'week') {
-      dateCondition = isSqlite ? " AND DATE(o.created_at) >= DATE('now', '-7 days')" : " AND DATE(o.created_at) >= DATE_SUB(CURRENT_DATE, INTERVAL 7 DAY)";
-      expDateCondition = isSqlite ? " AND DATE(e.expense_date) >= DATE('now', '-7 days')" : " AND DATE(e.expense_date) >= DATE_SUB(CURRENT_DATE, INTERVAL 7 DAY)";
+      dateCondition = isSqlite
+        ? " AND DATE(o.created_at) >= DATE('now', '-7 days')"
+        : isPostgres
+        ? " AND DATE(o.created_at) >= CURRENT_DATE - INTERVAL '7 days'"
+        : " AND DATE(o.created_at) >= DATE_SUB(CURRENT_DATE, INTERVAL 7 DAY)";
+      expDateCondition = isSqlite
+        ? " AND DATE(e.expense_date) >= DATE('now', '-7 days')"
+        : isPostgres
+        ? " AND DATE(e.expense_date) >= CURRENT_DATE - INTERVAL '7 days'"
+        : " AND DATE(e.expense_date) >= DATE_SUB(CURRENT_DATE, INTERVAL 7 DAY)";
     } else if (timeframe === 'month') {
-      dateCondition = isSqlite ? " AND DATE(o.created_at) >= DATE('now', '-30 days')" : " AND DATE(o.created_at) >= DATE_SUB(CURRENT_DATE, INTERVAL 30 DAY)";
-      expDateCondition = isSqlite ? " AND DATE(e.expense_date) >= DATE('now', '-30 days')" : " AND DATE(e.expense_date) >= DATE_SUB(CURRENT_DATE, INTERVAL 30 DAY)";
+      dateCondition = isSqlite
+        ? " AND DATE(o.created_at) >= DATE('now', '-30 days')"
+        : isPostgres
+        ? " AND DATE(o.created_at) >= CURRENT_DATE - INTERVAL '30 days'"
+        : " AND DATE(o.created_at) >= DATE_SUB(CURRENT_DATE, INTERVAL 30 DAY)";
+      expDateCondition = isSqlite
+        ? " AND DATE(e.expense_date) >= DATE('now', '-30 days')"
+        : isPostgres
+        ? " AND DATE(e.expense_date) >= CURRENT_DATE - INTERVAL '30 days'"
+        : " AND DATE(e.expense_date) >= DATE_SUB(CURRENT_DATE, INTERVAL 30 DAY)";
     }
 
     // 1. Total Sales Revenue (Excluding Cancelled)

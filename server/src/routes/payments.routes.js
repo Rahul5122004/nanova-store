@@ -1,5 +1,5 @@
 import express from 'express';
-import { query, getOne, transaction } from '../db/index.js';
+import { query, getOne, transaction, syncPostgresSequences } from '../db/index.js';
 import { authenticateAdmin } from '../middleware/auth.js';
 import { uploadQrCode, uploadPaymentProof } from '../middleware/upload.js';
 import { sendNotification } from '../services/notificationService.js';
@@ -18,6 +18,7 @@ router.get('/settings', async (req, res) => {
         `INSERT INTO payment_settings (id, qr_image_url, upi_id, account_name, instructions, qr_enabled, cod_enabled)
          VALUES (1, '/uploads/qr/default_qr.png', '', 'NANOVA ENTERPRISES', 'Scan QR using any UPI app (GPay, PhonePe, Paytm). Complete payment and enter the 12-digit UTR/Reference ID below with screenshot.', 1, 1)`
       );
+      await syncPostgresSequences(['payment_settings']);
       settings = await getOne('SELECT * FROM payment_settings LIMIT 1');
     }
 

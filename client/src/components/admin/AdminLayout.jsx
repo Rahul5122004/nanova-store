@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Shirt,
@@ -20,7 +20,8 @@ import {
   Instagram,
   Sun,
   Moon,
-  Lock
+  Lock,
+  AlertTriangle
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useSocket } from '../../context/SocketContext';
@@ -28,7 +29,7 @@ import { useTheme } from '../../context/ThemeContext';
 import Logo from '../common/Logo';
 
 export default function AdminLayout({ children, activeBrand, onSelectBrand }) {
-  const { admin, logout } = useAuth();
+  const { admin, token, logout } = useAuth();
   const { unreadCount, liveNotifications, markAllRead, playAlertChime } = useSocket();
   const { isDark, toggleTheme } = useTheme();
   const location = useLocation();
@@ -36,6 +37,23 @@ export default function AdminLayout({ children, activeBrand, onSelectBrand }) {
 
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
+  const [storageWarning, setStorageWarning] = useState(false);
+
+  useEffect(() => {
+    if (!token) return;
+    fetch('/api/settings/storage-status', {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.success && data.isRender && !data.isPersistent) {
+          setStorageWarning(true);
+        } else {
+          setStorageWarning(false);
+        }
+      })
+      .catch(() => {});
+  }, [token]);
 
   // Clean, Focused Menu (Exact items requested by owner)
   const navItems = [
@@ -455,7 +473,28 @@ export default function AdminLayout({ children, activeBrand, onSelectBrand }) {
         )}
 
         {/* Content Body */}
-        <main className="flex-1 p-3 sm:p-6 lg:p-8 overflow-y-auto overflow-x-hidden bg-transparent relative">
+        <main className="flex-1 p-3 sm:p-6 lg:p-8 overflow-y-auto overflow-x-hidden bg-transparent relative space-y-5">
+          {storageWarning && (
+            <div className="p-4 rounded-2xl bg-red-950 border-2 border-red-600 text-red-100 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xl">
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-black text-white text-xs sm:text-sm">
+                    Warning: Temporary Disk Storage Active on Render
+                  </p>
+                  <p className="text-[11px] text-red-200 mt-0.5 leading-relaxed">
+                    Uploaded products &amp; images will reset when Render restarts or redeploys until you add a persistent <strong>DATABASE_URL</strong> (Render PostgreSQL / Neon) or external MySQL in Render Environment Variables.
+                  </p>
+                </div>
+              </div>
+              <Link
+                to="/admin/adjust"
+                className="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-extrabold text-xs whitespace-nowrap self-start sm:self-center shadow-sm"
+              >
+                Download Backup
+              </Link>
+            </div>
+          )}
           {children}
         </main>
       </div>

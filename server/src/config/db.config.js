@@ -16,6 +16,7 @@ export const config = {
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
   db: {
     client: process.env.DB_CLIENT || 'auto',
+    databaseUrl: process.env.DATABASE_URL || process.env.POSTGRES_URL || '',
     host: process.env.DB_HOST || '127.0.0.1',
     port: parseInt(process.env.DB_PORT || '3306', 10),
     user: process.env.DB_USER || 'root',

@@ -2,10 +2,11 @@ import express from 'express';
 import http from 'http';
 import { Server } from 'socket.io';
 import cors from 'cors';
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { config } from './config/db.config.js';
-import { initDatabase } from './db/index.js';
+import { initDatabase, getOne, getActiveClient } from './db/index.js';
 import { createTablesIfNotExist } from './db/schema.js';
 import { seedDatabase } from './db/seed.js';
 import { setSocketIO } from './services/notificationService.js';
@@ -51,18 +52,47 @@ io.on('connection', (socket) => {
 
 // Middlewares
 app.use(cors({ origin: true, credentials: true }));
-app.use(express.json({ limit: '20mb' }));
-app.use(express.urlencoded({ extended: true, limit: '20mb' }));
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
-// Static file uploads directory
+// Static file uploads directory + DB persistence fallback
 const uploadsPath = path.join(__dirname, '../uploads');
 app.use('/uploads', express.static(uploadsPath));
+app.get('/uploads/*', async (req, res, next) => {
+  try {
+    const cleanPath = req.path.startsWith('/uploads') ? req.path : `/uploads${req.path}`;
+    const fileRow = await getOne(
+      'SELECT mime_type, data_base64 FROM stored_files WHERE file_path = ?',
+      [cleanPath]
+    );
+    if (!fileRow || !fileRow.data_base64) {
+      return res.status(404).send('File not found');
+    }
+    const buf = Buffer.from(fileRow.data_base64, 'base64');
+    // Re-cache onto disk silently so future requests are served statically
+    const relPath = cleanPath.replace(/^\/uploads\//, '');
+    const diskTarget = path.join(uploadsPath, relPath);
+    if (diskTarget.startsWith(uploadsPath)) {
+      fs.mkdir(path.dirname(diskTarget), { recursive: true }, () => {
+        fs.writeFile(diskTarget, buf, () => {});
+      });
+    }
+    res.setHeader('Content-Type', fileRow.mime_type || 'application/octet-stream');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    return res.send(buf);
+  } catch (err) {
+    return next(err);
+  }
+});
 
 // Health check
 app.get('/api/health', (req, res) => {
+  const dbClient = getActiveClient();
   res.json({
     status: 'ONLINE',
     project: 'NANOVA Dual-Brand E-Commerce Platform',
+    dbClient,
+    isPersistent: dbClient === 'postgres' || dbClient === 'mysql',
     timestamp: new Date().toISOString()
   });
 });

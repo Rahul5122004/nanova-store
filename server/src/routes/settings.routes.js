@@ -1,10 +1,33 @@
 import express from 'express';
-import { query, getOne } from '../db/index.js';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { query, getOne, upsertBusinessSetting, getActiveClient, syncPostgresSequences } from '../db/index.js';
 import { authenticateAdmin } from '../middleware/auth.js';
 import { getSocketIO } from '../services/notificationService.js';
 import { getBrandPin } from './auth.routes.js';
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const uploadsRoot = path.join(__dirname, '../../uploads');
+
 const router = express.Router();
+
+/**
+ * Admin: Storage & Persistence Health Check
+ * GET /api/settings/storage-status
+ */
+router.get('/storage-status', authenticateAdmin, async (req, res) => {
+  const dbClient = getActiveClient();
+  const isRender = Boolean(process.env.RENDER || process.env.RENDER_EXTERNAL_URL);
+  const isPersistent = dbClient === 'postgres' || dbClient === 'mysql';
+  res.json({
+    success: true,
+    dbClient,
+    isRender,
+    isPersistent
+  });
+});
 
 /**
  * Public & Admin: Get All Settings and Brands Contacts
@@ -74,18 +97,7 @@ router.put('/', authenticateAdmin, async (req, res) => {
 
     if (settings && typeof settings === 'object') {
       for (const [key, value] of Object.entries(settings)) {
-        await query(
-          `INSERT INTO business_settings (setting_key, setting_value)
-           VALUES (?, ?)
-           ON DUPLICATE KEY UPDATE setting_value = ?`,
-          [key, String(value), String(value)]
-        ).catch(async () => {
-          // SQLite fallback for ON DUPLICATE KEY
-          await query(
-            `INSERT OR REPLACE INTO business_settings (setting_key, setting_value) VALUES (?, ?)`,
-            [key, String(value)]
-          );
-        });
+        await upsertBusinessSetting(key, value);
       }
     }
 
@@ -138,6 +150,11 @@ router.post('/delete-all-customers', authenticateAdmin, async (req, res) => {
     try {
       await query('PRAGMA foreign_keys = OFF');
     } catch (_) {}
+    // Delete dependent order records first so FK constraints on PostgreSQL/MySQL stay satisfied
+    await query('DELETE FROM order_items');
+    await query('DELETE FROM invoices');
+    await query('DELETE FROM payments');
+    await query('DELETE FROM orders');
     await query('DELETE FROM customers');
     try {
       await query('PRAGMA foreign_keys = ON');
@@ -282,12 +299,15 @@ router.post('/clear-brand-data', authenticateAdmin, async (req, res) => {
     }
 
     if (target === 'customers' || target === 'all') {
+      if (target === 'customers') {
+        await query('DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE brand_id = ?)', [brandId]);
+        await query('DELETE FROM invoices WHERE brand_id = ?', [brandId]);
+        await query('DELETE FROM payments WHERE order_id IN (SELECT id FROM orders WHERE brand_id = ?)', [brandId]);
+        await query('DELETE FROM orders WHERE brand_id = ?', [brandId]);
+      }
       await query(
         `DELETE FROM customers WHERE id NOT IN (SELECT DISTINCT customer_id FROM orders WHERE customer_id IS NOT NULL)`
       );
-      if (target === 'customers') {
-        await query('DELETE FROM customers');
-      }
     }
 
     try {
@@ -344,6 +364,158 @@ router.post('/reset-all', authenticateAdmin, async (req, res) => {
     });
   } catch (err) {
     console.error('[Reset All Error]:', err);
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+/**
+ * Admin: Export Complete Store Backup (Catalog, Images, Orders, Customers, Expenses, Settings)
+ * GET /api/settings/export-backup
+ */
+router.get('/export-backup', authenticateAdmin, async (req, res) => {
+  try {
+    const tables = [
+      'brands',
+      'categories',
+      'suppliers',
+      'products',
+      'product_variants',
+      'product_images',
+      'purchases',
+      'purchase_items',
+      'inventory_transactions',
+      'customers',
+      'orders',
+      'order_items',
+      'invoices',
+      'payments',
+      'expenses',
+      'business_settings',
+      'payment_settings',
+      'gallery_moments',
+      'stored_files'
+    ];
+
+    const data = {};
+    for (const tbl of tables) {
+      data[tbl] = await query(`SELECT * FROM ${tbl} ORDER BY id ASC`);
+    }
+
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      version: 1,
+      dbClient: getActiveClient(),
+      data
+    };
+
+    res.setHeader('Content-Type', 'application/json');
+    res.setHeader('Content-Disposition', `attachment; filename=nanova-backup-${new Date().toISOString().slice(0, 10)}.json`);
+    res.send(JSON.stringify(payload));
+  } catch (err) {
+    console.error('[Export Backup Error]:', err);
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+/**
+ * Admin: Restore Complete Store Backup from JSON
+ * POST /api/settings/import-backup
+ */
+router.post('/import-backup', authenticateAdmin, async (req, res) => {
+  try {
+    const { data } = req.body || {};
+    if (!data || typeof data !== 'object') {
+      return res.status(400).json({ success: false, message: 'Invalid backup JSON payload.' });
+    }
+
+    // Clear existing catalog/operational tables cleanly in FK order (keep admins untouched)
+    const clearOrder = [
+      'order_items',
+      'invoices',
+      'payments',
+      'orders',
+      'inventory_transactions',
+      'purchase_items',
+      'purchases',
+      'product_images',
+      'product_variants',
+      'products',
+      'customers',
+      'expenses',
+      'gallery_moments',
+      'stored_files',
+      'suppliers',
+      'categories',
+      'brands',
+      'business_settings',
+      'payment_settings'
+    ];
+
+    try { await query('PRAGMA foreign_keys = OFF'); } catch (_) {}
+    for (const tbl of clearOrder) {
+      await query(`DELETE FROM ${tbl}`);
+    }
+
+    const insertOrder = [
+      'brands',
+      'categories',
+      'suppliers',
+      'products',
+      'product_variants',
+      'product_images',
+      'purchases',
+      'purchase_items',
+      'inventory_transactions',
+      'customers',
+      'orders',
+      'order_items',
+      'invoices',
+      'payments',
+      'expenses',
+      'business_settings',
+      'payment_settings',
+      'gallery_moments',
+      'stored_files'
+    ];
+
+    let totalRows = 0;
+    for (const tbl of insertOrder) {
+      const rows = Array.isArray(data[tbl]) ? data[tbl] : [];
+      for (const row of rows) {
+        const cols = Object.keys(row);
+        if (cols.length === 0) continue;
+        const placeholders = cols.map(() => '?').join(', ');
+        const values = cols.map((c) => row[c]);
+        await query(
+          `INSERT INTO ${tbl} (${cols.join(', ')}) VALUES (${placeholders})`,
+          values
+        );
+        totalRows++;
+      }
+    }
+
+    // Re-hydrate stored_files back onto disk cache
+    const files = Array.isArray(data.stored_files) ? data.stored_files : [];
+    for (const f of files) {
+      if (f?.file_path && f?.data_base64) {
+        const rel = String(f.file_path).replace(/^\/uploads\//, '');
+        const target = path.join(uploadsRoot, rel);
+        if (target.startsWith(uploadsRoot)) {
+          fs.mkdirSync(path.dirname(target), { recursive: true });
+          fs.writeFileSync(target, Buffer.from(f.data_base64, 'base64'));
+        }
+      }
+    }
+
+    try { await query('PRAGMA foreign_keys = ON'); } catch (_) {}
+    await syncPostgresSequences(insertOrder);
+
+    res.json({
+      success: true,
+      message: `Backup restored cleanly (${totalRows} records & ${files.length} images restored)!`
+    });
+  } catch (err) {
+    console.error('[Import Backup Error]:', err);
     res.status(500).json({ success: false, message: err.message });
   }
 });

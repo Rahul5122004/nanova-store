@@ -1,6 +1,6 @@
 import express from 'express';
 import bcrypt from 'bcryptjs';
-import { query, getOne } from '../db/index.js';
+import { query, getOne, upsertBusinessSetting } from '../db/index.js';
 import { signToken, authenticateAdmin } from '../middleware/auth.js';
 import { config } from '../config/db.config.js';
 
@@ -253,16 +253,7 @@ router.put('/update-brand-pin', authenticateAdmin, async (req, res) => {
     }
 
     const key = brand === 'surprise_nanova' ? 'gifts_dashboard_pin' : 'tees_dashboard_pin';
-    await query(
-      `INSERT INTO business_settings (setting_key, setting_value) VALUES (?, ?)
-       ON DUPLICATE KEY UPDATE setting_value = ?`,
-      [key, String(new_pin).trim(), String(new_pin).trim()]
-    ).catch(async () => {
-      await query(
-        `INSERT OR REPLACE INTO business_settings (setting_key, setting_value) VALUES (?, ?)`,
-        [key, String(new_pin).trim()]
-      );
-    });
+    await upsertBusinessSetting(key, String(new_pin).trim());
 
     res.json({
       success: true,
