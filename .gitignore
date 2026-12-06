@@ -5,6 +5,9 @@ server/node_modules/
 
 # Environment variables (keep secrets private)
 .env
+.env.local
+.env.*.local
+.neon
 server/.env
 client/.env
 
@@ -20,3 +23,5 @@ server/uploads/cards/*.pdf
 npm-debug.log*
 .DS_Store
 Thumbs.db
+.neon
+.env.local

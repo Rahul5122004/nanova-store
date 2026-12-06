@@ -112,9 +112,9 @@ async function executePostgresQuery(runner, sql, params = []) {
  */
 export async function initDatabase() {
   const wantsPostgres =
-    Boolean(config.db.databaseUrl) ||
     config.db.client === 'postgres' ||
-    config.db.client === 'postgresql';
+    config.db.client === 'postgresql' ||
+    (config.db.client !== 'sqlite' && config.db.client !== 'mysql' && Boolean(config.db.databaseUrl));
 
   if (wantsPostgres && config.db.databaseUrl) {
     try {
