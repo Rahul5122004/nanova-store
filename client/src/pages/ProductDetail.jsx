@@ -186,9 +186,11 @@ export default function ProductDetail() {
                         }`}
                       >
                         <span className="text-sm">{s}</span>
-                        <span className="text-[9px] font-semibold opacity-80">
-                          {isOut ? 'Out' : `${stockQty} left`}
-                        </span>
+                        {!isSurprise && (
+                          <span className="text-[9px] font-semibold opacity-80">
+                            {isOut ? 'Out' : `${stockQty} left`}
+                          </span>
+                        )}
                       </button>
                     );
                   })}
@@ -229,12 +231,18 @@ export default function ProductDetail() {
               </div>
             )}
 
-            {/* STOCK STATUS BOX */}
+            {/* STOCK STATUS BOX (Gifts hide exact stock count cleanly) */}
             <div className="p-3.5 rounded-xl bg-[#FAF8F2] border border-[#E6E0D2] flex items-center justify-between text-xs">
-              <span className="text-[#475569] font-medium">Available Inventory:</span>
+              <span className="text-[#475569] font-medium">
+                {isSurprise ? 'Availability:' : 'Available Inventory:'}
+              </span>
               {isOutOfStock ? (
                 <span className="text-red-600 font-bold flex items-center gap-1">
-                  <AlertTriangle className="w-3.5 h-3.5" /> Out of Stock
+                  <AlertTriangle className="w-3.5 h-3.5" /> {isSurprise ? 'Currently Unavailable' : 'Out of Stock'}
+                </span>
+              ) : isSurprise ? (
+                <span className="text-[#0A463E] font-bold flex items-center gap-1">
+                  <Check className="w-3.5 h-3.5" /> Available
                 </span>
               ) : availableStock <= 5 ? (
                 <span className="text-[#B58E2B] font-bold">

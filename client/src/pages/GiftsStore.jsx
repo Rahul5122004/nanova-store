@@ -51,6 +51,8 @@ export default function GiftsStore() {
       .finally(() => setLoading(false));
   }, [activeCategory, searchQuery]);
 
+  const availableGifts = products.filter((p) => Number(p.total_stock || 0) > 0);
+
   return (
     <div className="min-h-screen py-5 sm:py-8 bg-transparent">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 space-y-6">
@@ -116,7 +118,7 @@ export default function GiftsStore() {
                 <div key={n} className="h-72 rounded-xl bg-white/80 animate-pulse border border-[#E6E0D2]" />
               ))}
             </div>
-          ) : products.length === 0 ? (
+          ) : availableGifts.length === 0 ? (
             <div className="text-center py-16 bg-white rounded-2xl p-8 border border-[#E6E0D2] shadow-sm text-[#0F172A]">
               <Gift className="w-10 h-10 text-[#B58E2B] mx-auto mb-3" />
               <h3 className="text-base font-bold text-[#0F172A]">No gifts found</h3>
@@ -133,13 +135,13 @@ export default function GiftsStore() {
           ) : (
             <>
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
-                {products.slice((page - 1) * pageSize, page * pageSize).map((p) => (
+                {availableGifts.slice((page - 1) * pageSize, page * pageSize).map((p) => (
                   <ProductCard key={p.id} product={p} />
                 ))}
               </div>
               <Pagination
                 currentPage={page}
-                totalItems={products.length}
+                totalItems={availableGifts.length}
                 pageSize={pageSize}
                 onPageChange={(nextPage) => {
                   setPage(nextPage);

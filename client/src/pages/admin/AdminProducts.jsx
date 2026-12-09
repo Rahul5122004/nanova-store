@@ -30,13 +30,26 @@ export default function AdminProducts() {
   const [search, setSearch] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
 
-  // Quick Adjust Modal State
+  // Full Adjust & Edit Modal State
   const [adjustingProduct, setAdjustingProduct] = useState(null);
   const [adjustForm, setAdjustForm] = useState({
+    brand_id: 1,
+    category_id: 1,
+    name: '',
+    sku: '',
+    description: '',
     selling_price: '',
     purchase_cost: '',
+    is_best_seller: 0,
+    is_new_arrival: 1,
+    is_featured: 1,
+    is_active: 1,
+    customization_allowed: 0,
+    customization_placeholder: '',
     variants: []
   });
+  const [adjustImageFile, setAdjustImageFile] = useState(null);
+  const [adjustImagePreview, setAdjustImagePreview] = useState(null);
   const [savingAdjust, setSavingAdjust] = useState(false);
   const [adjustError, setAdjustError] = useState('');
 
@@ -245,16 +258,29 @@ export default function AdminProducts() {
     }
   };
 
-  // Open Quick Adjust Modal
+  // Open Full Adjust / Edit Modal
   const handleOpenAdjust = (prod) => {
     setAdjustingProduct(prod);
     setAdjustError('');
+    setAdjustImageFile(null);
+    setAdjustImagePreview(prod.front_image || null);
     const existingVariants = prod.variants && prod.variants.length > 0 ? prod.variants : [
       { id: null, size: 'Standard', color: 'Default', stock_quantity: prod.total_stock || 0 }
     ];
     setAdjustForm({
-      selling_price: prod.selling_price,
-      purchase_cost: prod.purchase_cost,
+      brand_id: Number(prod.brand_id || 1),
+      category_id: Number(prod.category_id || (Number(prod.brand_id) === 2 ? 7 : 1)),
+      name: prod.name || '',
+      sku: prod.sku || '',
+      description: prod.description || '',
+      selling_price: prod.selling_price ?? '',
+      purchase_cost: prod.purchase_cost ?? '',
+      is_best_seller: Number(prod.is_best_seller) === 1 ? 1 : 0,
+      is_new_arrival: Number(prod.is_new_arrival) === 1 ? 1 : 0,
+      is_featured: Number(prod.is_featured) === 1 ? 1 : 0,
+      is_active: Number(prod.is_active ?? 1) === 1 ? 1 : 0,
+      customization_allowed: Number(prod.customization_allowed) === 1 ? 1 : 0,
+      customization_placeholder: prod.customization_placeholder || '',
       variants: existingVariants.map((v) => ({
         id: v.id,
         product_id: prod.id,
@@ -266,18 +292,42 @@ export default function AdminProducts() {
     });
   };
 
-  // Save Quick Adjust
+  // Save Full Product Details & Stock Adjustments
   const handleSaveAdjust = async (e) => {
     e.preventDefault();
     setSavingAdjust(true);
     setAdjustError('');
 
     try {
-      // 1. Update product prices
+      // 1. Update all product fields, image, badges & variant size/color metadata (plus any new variants)
       const form = new FormData();
-      form.append('name', adjustingProduct.name);
-      form.append('selling_price', adjustForm.selling_price);
-      form.append('purchase_cost', adjustForm.purchase_cost);
+      form.append('brand_id', String(adjustForm.brand_id));
+      form.append('category_id', String(adjustForm.category_id));
+      form.append('name', adjustForm.name.trim());
+      form.append('sku', adjustForm.sku.trim());
+      form.append('description', adjustForm.description || '');
+      form.append('selling_price', String(adjustForm.selling_price));
+      form.append('purchase_cost', String(adjustForm.purchase_cost));
+      form.append('is_best_seller', String(adjustForm.is_best_seller));
+      form.append('is_new_arrival', String(adjustForm.is_new_arrival));
+      form.append('is_featured', String(adjustForm.is_featured));
+      form.append('is_active', String(adjustForm.is_active));
+      form.append('customization_allowed', String(adjustForm.customization_allowed));
+      form.append('customization_placeholder', adjustForm.customization_placeholder || '');
+      form.append(
+        'variants',
+        JSON.stringify(
+          adjustForm.variants.map((v) => ({
+            id: v.id || null,
+            size: v.size || 'Standard',
+            color: v.color || 'Default',
+            stock_quantity: Math.max(0, parseInt(v.new_stock, 10) || 0)
+          }))
+        )
+      );
+      if (adjustImageFile) {
+        form.append('front_image', adjustImageFile);
+      }
 
       const pRes = await fetch(`/api/products/${adjustingProduct.id}`, {
         method: 'PUT',
@@ -287,14 +337,15 @@ export default function AdminProducts() {
 
       if (!pRes.ok) {
         const j = await pRes.json();
-        throw new Error(j.message || 'Failed to update product prices.');
+        throw new Error(j.message || 'Failed to update product details.');
       }
 
-      // 2. Adjust variants stock if changed
+      // 2. Adjust existing variants stock if changed
       for (const v of adjustForm.variants) {
+        if (!v.id) continue; // Newly added variants already got created with initial stock inside PUT above
         const targetUnits = Math.max(0, parseInt(v.new_stock, 10) || 0);
         const diff = targetUnits - Number(v.current_stock);
-        if (diff !== 0 || v.id === null) {
+        if (diff !== 0) {
           const adjRes = await fetch('/api/inventory/adjust', {
             method: 'POST',
             headers: {
@@ -306,7 +357,7 @@ export default function AdminProducts() {
               product_id: adjustingProduct.id,
               new_stock: targetUnits,
               quantity_change: diff,
-              reason: 'Quick Adjust from Products Screen'
+              reason: 'Adjust Product & Stock from Admin'
             })
           });
           const adjJson = await adjRes.json();
@@ -317,7 +368,8 @@ export default function AdminProducts() {
       }
 
       setAdjustingProduct(null);
-      setStatusMsg(`Stock & prices for "${adjustingProduct.name}" updated successfully!`);
+      setAdjustImageFile(null);
+      setStatusMsg(`Product "${adjustForm.name}" updated successfully!`);
       setTimeout(() => setStatusMsg(''), 4000);
       loadProducts();
     } catch (err) {
@@ -499,7 +551,7 @@ export default function AdminProducts() {
                         className="flex items-center justify-center gap-1.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-white text-xs font-bold transition"
                       >
                         <SlidersHorizontal className="w-3.5 h-3.5" />
-                        <span>Adjust Stock &amp; Price</span>
+                        <span>Adjust / Edit</span>
                       </button>
 
                       <button
@@ -572,7 +624,19 @@ export default function AdminProducts() {
                           </div>
                           <div>
                             <span className="font-bold text-white block">{p.name}</span>
-                            <span className="text-[10px] text-zinc-400 font-mono">SKU: {p.sku}</span>
+                            <div className="flex flex-wrap items-center gap-1 mt-0.5">
+                              <span className="text-[10px] text-zinc-400 font-mono">SKU: {p.sku}</span>
+                              {Number(p.is_best_seller) === 1 && (
+                                <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[9px] font-bold">
+                                  Best Seller
+                                </span>
+                              )}
+                              {Number(p.is_active) === 0 && (
+                                <span className="px-1.5 py-0.5 rounded bg-red-500/20 text-red-300 border border-red-500/40 text-[9px] font-bold">
+                                  Hidden
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </td>
 
@@ -613,10 +677,10 @@ export default function AdminProducts() {
                           <button
                             onClick={() => handleOpenAdjust(p)}
                             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-xs transition border border-zinc-700"
-                            title="Adjust Price & Stock"
+                            title="Adjust All Details & Stock"
                           >
                             <SlidersHorizontal className="w-3.5 h-3.5" />
-                            <span>Quick Adjust</span>
+                            <span>Adjust / Edit</span>
                           </button>
 
                           <button
@@ -637,14 +701,14 @@ export default function AdminProducts() {
         </div>
 
         {/* ======================================================== */}
-        {/* QUICK ADJUST MODAL */}
+        {/* FULL ADJUST & EDIT PRODUCT MODAL */}
         {/* ======================================================== */}
         {adjustingProduct && (
           <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-            <div className="bg-[#0c0c11] border border-zinc-800 rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl text-white">
+            <div className="bg-[#0c0c11] border border-zinc-800 rounded-3xl max-w-2xl w-full p-6 sm:p-7 space-y-5 max-h-[90vh] overflow-y-auto shadow-2xl text-white">
               <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
                 <div>
-                  <span className="text-[10px] uppercase font-bold text-indigo-400 block">Quick Adjust</span>
+                  <span className="text-[10px] uppercase font-bold text-indigo-400 block">Edit Product &amp; Adjust Stock</span>
                   <h3 className="font-bold text-base text-white">{adjustingProduct.name}</h3>
                 </div>
                 <button
@@ -662,11 +726,85 @@ export default function AdminProducts() {
               )}
 
               <form onSubmit={handleSaveAdjust} className="space-y-4">
+                {/* Brand, Category, Product Name, SKU */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-[11px] font-semibold text-zinc-300 block mb-1">Store Brand *</label>
+                    <select
+                      value={adjustForm.brand_id}
+                      onChange={(e) => {
+                        const bId = Number(e.target.value);
+                        setAdjustForm({
+                          ...adjustForm,
+                          brand_id: bId,
+                          category_id: bId === 1 ? 1 : 7
+                        });
+                      }}
+                      className="w-full bg-zinc-900 border border-zinc-700 px-3 py-2 text-xs rounded-xl text-white font-semibold"
+                    >
+                      <option value={1}>NANOVA TEES</option>
+                      <option value={2}>SURPRISE NANOVA</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-semibold text-zinc-300 block mb-1">Category *</label>
+                    <select
+                      value={adjustForm.category_id}
+                      onChange={(e) => setAdjustForm({ ...adjustForm, category_id: Number(e.target.value) })}
+                      className="w-full bg-zinc-900 border border-zinc-700 px-3 py-2 text-xs rounded-xl text-white font-semibold"
+                    >
+                      {Number(adjustForm.brand_id) === 1 ? (
+                        <>
+                          <option value={1}>Oversized T-Shirts</option>
+                          <option value={2}>Regular Fit T-Shirts</option>
+                          <option value={3}>Printed T-Shirts</option>
+                          <option value={4}>Custom T-Shirts</option>
+                          <option value={5}>New Arrivals</option>
+                          <option value={6}>Best Sellers</option>
+                        </>
+                      ) : (
+                        <>
+                          <option value={7}>Birthday Gifts</option>
+                          <option value={8}>Anniversary Gifts</option>
+                          <option value={9}>Couple Gifts</option>
+                          <option value={10}>Personalized Gifts</option>
+                          <option value={11}>Gift Hampers</option>
+                          <option value={12}>Surprise Boxes</option>
+                          <option value={13}>Customized Gifts</option>
+                          <option value={14}>Special Occasion Gifts</option>
+                        </>
+                      )}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-semibold text-zinc-300 block mb-1">Product Name *</label>
+                    <input
+                      type="text"
+                      required
+                      value={adjustForm.name}
+                      onChange={(e) => setAdjustForm({ ...adjustForm, name: e.target.value })}
+                      className="w-full bg-zinc-900 border border-zinc-700 px-3 py-2 text-xs rounded-xl text-white font-bold"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[11px] font-semibold text-zinc-300 block mb-1">SKU</label>
+                    <input
+                      type="text"
+                      value={adjustForm.sku}
+                      onChange={(e) => setAdjustForm({ ...adjustForm, sku: e.target.value })}
+                      className="w-full bg-zinc-900 border border-zinc-700 px-3 py-2 text-xs rounded-xl text-white font-mono uppercase"
+                    />
+                  </div>
+                </div>
+
                 {/* Price Adjustments */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="text-[11px] font-semibold text-zinc-300 block mb-1">
-                      Selling Price (₹)
+                      Selling Price (₹) *
                     </label>
                     <input
                       type="number"
@@ -680,7 +818,7 @@ export default function AdminProducts() {
 
                   <div>
                     <label className="text-[11px] font-semibold text-zinc-300 block mb-1">
-                      Cost Price / COGS (₹)
+                      Cost Price / COGS (₹) *
                     </label>
                     <input
                       type="number"
@@ -693,25 +831,171 @@ export default function AdminProducts() {
                   </div>
                 </div>
 
-                {/* Variant Stock Adjustments */}
+                {/* Description */}
                 <div>
-                  <label className="text-[11px] font-semibold text-zinc-300 block mb-1.5">
-                    Stock Quantity per Size / Variant
-                  </label>
+                  <label className="text-[11px] font-semibold text-zinc-300 block mb-1">Description</label>
+                  <textarea
+                    rows={2}
+                    value={adjustForm.description}
+                    onChange={(e) => setAdjustForm({ ...adjustForm, description: e.target.value })}
+                    className="w-full bg-zinc-900 border border-zinc-700 px-3 py-2 text-xs rounded-xl text-white"
+                  />
+                </div>
+
+                {/* Product Badges & Visibility Flags */}
+                <div className="p-3.5 rounded-2xl bg-[#14141c] border border-zinc-800 space-y-3">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-300 block">
+                    Badges &amp; Options
+                  </span>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+                    <label className="flex items-center gap-2 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={adjustForm.is_best_seller === 1}
+                        onChange={(e) => setAdjustForm({ ...adjustForm, is_best_seller: e.target.checked ? 1 : 0 })}
+                        className="accent-amber-500 w-4 h-4 rounded"
+                      />
+                      <span className="font-semibold text-amber-300">Best Seller</span>
+                    </label>
+
+                    <label className="flex items-center gap-2 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={adjustForm.is_new_arrival === 1}
+                        onChange={(e) => setAdjustForm({ ...adjustForm, is_new_arrival: e.target.checked ? 1 : 0 })}
+                        className="accent-emerald-500 w-4 h-4 rounded"
+                      />
+                      <span className="font-semibold text-emerald-300">New Drop</span>
+                    </label>
+
+                    <label className="flex items-center gap-2 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={adjustForm.is_featured === 1}
+                        onChange={(e) => setAdjustForm({ ...adjustForm, is_featured: e.target.checked ? 1 : 0 })}
+                        className="accent-indigo-500 w-4 h-4 rounded"
+                      />
+                      <span className="font-semibold text-zinc-200">Featured</span>
+                    </label>
+
+                    <label className="flex items-center gap-2 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={adjustForm.is_active === 1}
+                        onChange={(e) => setAdjustForm({ ...adjustForm, is_active: e.target.checked ? 1 : 0 })}
+                        className="accent-emerald-500 w-4 h-4 rounded"
+                      />
+                      <span className="font-semibold text-white">Show on Website</span>
+                    </label>
+
+                    <label className="flex items-center gap-2 cursor-pointer select-none sm:col-span-2">
+                      <input
+                        type="checkbox"
+                        checked={adjustForm.customization_allowed === 1}
+                        onChange={(e) => setAdjustForm({ ...adjustForm, customization_allowed: e.target.checked ? 1 : 0 })}
+                        className="accent-amber-500 w-4 h-4 rounded"
+                      />
+                      <span className="font-semibold text-zinc-200">Allow Personalization Note</span>
+                    </label>
+                  </div>
+
+                  {adjustForm.customization_allowed === 1 && (
+                    <input
+                      type="text"
+                      placeholder="Custom note prompt placeholder (e.g. Enter name to print)"
+                      value={adjustForm.customization_placeholder}
+                      onChange={(e) => setAdjustForm({ ...adjustForm, customization_placeholder: e.target.value })}
+                      className="w-full bg-zinc-900 border border-zinc-700 px-3 py-2 text-xs rounded-xl text-white"
+                    />
+                  )}
+                </div>
+
+                {/* Replace Product Image */}
+                <div className="p-3.5 rounded-2xl bg-[#14141c] border border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    {adjustImagePreview && (
+                      <img
+                        src={adjustImagePreview}
+                        alt="Preview"
+                        className="w-12 h-12 object-contain rounded-lg bg-zinc-950 p-1 border border-zinc-700"
+                      />
+                    )}
+                    <div>
+                      <span className="text-xs font-semibold text-zinc-200 block">Change Product Image (Optional)</span>
+                      <span className="text-[10px] text-zinc-400">Leave blank to keep existing photo</span>
+                    </div>
+                  </div>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0] || null;
+                      setAdjustImageFile(f);
+                      if (f) setAdjustImagePreview(URL.createObjectURL(f));
+                    }}
+                    className="text-xs text-zinc-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-white file:text-black hover:file:bg-zinc-200 cursor-pointer"
+                  />
+                </div>
+
+                {/* Variant Size / Color & Stock Adjustments */}
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-[11px] font-semibold text-zinc-300">
+                      Variants &amp; Stock Quantity (Size / Color / Units)
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setAdjustForm({
+                          ...adjustForm,
+                          variants: [
+                            ...adjustForm.variants,
+                            { id: null, size: '', color: 'Default', current_stock: 0, new_stock: 10 }
+                          ]
+                        })
+                      }
+                      className="text-[11px] font-bold text-amber-400 hover:text-amber-300 flex items-center gap-1"
+                    >
+                      <Plus className="w-3 h-3" /> Add Size/Variant
+                    </button>
+                  </div>
+
                   <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
                     {adjustForm.variants.map((v, i) => (
                       <div
-                        key={v.id || i}
-                        className="flex items-center justify-between p-2.5 bg-zinc-950 rounded-xl border border-zinc-800 text-xs"
+                        key={v.id || `new-${i}`}
+                        className="grid grid-cols-12 gap-2 items-center p-2.5 bg-zinc-950 rounded-xl border border-zinc-800 text-xs"
                       >
-                        <div>
-                          <span className="font-bold text-white block">
-                            Size: {v.size} {v.color && `• ${v.color}`}
-                          </span>
-                          <span className="text-[10px] text-zinc-400">Current in DB: {v.current_stock}</span>
+                        <div className="col-span-3">
+                          <input
+                            type="text"
+                            placeholder="Size"
+                            value={v.size}
+                            onChange={(e) => {
+                              const updated = [...adjustForm.variants];
+                              updated[i].size = e.target.value;
+                              setAdjustForm({ ...adjustForm, variants: updated });
+                            }}
+                            className="w-full bg-zinc-900 border border-zinc-700 px-2 py-1 text-xs font-bold text-white rounded-lg"
+                          />
                         </div>
 
-                        <div className="flex items-center gap-2">
+                        <div className="col-span-3">
+                          <input
+                            type="text"
+                            placeholder="Color"
+                            value={v.color}
+                            onChange={(e) => {
+                              const updated = [...adjustForm.variants];
+                              updated[i].color = e.target.value;
+                              setAdjustForm({ ...adjustForm, variants: updated });
+                            }}
+                            className="w-full bg-zinc-900 border border-zinc-700 px-2 py-1 text-xs text-zinc-200 rounded-lg"
+                          />
+                        </div>
+
+                        <div className="col-span-6 flex items-center justify-end gap-1.5">
+                          <span className="text-[10px] text-zinc-500 mr-1 hidden sm:inline">DB: {v.current_stock}</span>
                           <button
                             type="button"
                             onClick={() => {
@@ -734,7 +1018,7 @@ export default function AdminProducts() {
                               updated[i].new_stock = raw === '' ? '' : Math.max(0, parseInt(raw, 10) || 0);
                               setAdjustForm({ ...adjustForm, variants: updated });
                             }}
-                            className="w-16 bg-zinc-900 border border-zinc-700 py-1 text-center text-xs font-mono font-bold text-white rounded-lg"
+                            className="w-14 bg-zinc-900 border border-zinc-700 py-1 text-center text-xs font-mono font-bold text-white rounded-lg"
                           />
 
                           <button
@@ -768,7 +1052,7 @@ export default function AdminProducts() {
                     className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1.5"
                   >
                     <Save className="w-3.5 h-3.5" />
-                    <span>{savingAdjust ? 'Saving...' : 'Save Adjustments'}</span>
+                    <span>{savingAdjust ? 'Saving...' : 'Save All Changes'}</span>
                   </button>
                 </div>
               </form>

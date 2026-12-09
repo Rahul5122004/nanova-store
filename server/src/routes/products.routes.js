@@ -345,6 +345,14 @@ router.put(
         return res.status(404).json({ success: false, message: 'Product not found.' });
       }
 
+      const toOptInt = (v) => (v !== undefined && v !== null && v !== '' && !isNaN(Number(v)) ? Number(v) : null);
+      const toOptNum = (v) => (v !== undefined && v !== null && v !== '' && !isNaN(Number(v)) ? Number(v) : null);
+      const toFlag = (v) => {
+        if (v === undefined || v === null || v === '') return null;
+        if (v === true || v === 'true' || v === 1 || v === '1') return 1;
+        return 0;
+      };
+
       const uploadedFile = req.files?.find(f => f.fieldname === 'image' || f.fieldname === 'front_image') || req.files?.[0];
       const singleImgUrl = uploadedFile
         ? `/uploads/products/${uploadedFile.filename}`
@@ -369,23 +377,83 @@ router.put(
           updated_at = CURRENT_TIMESTAMP
         WHERE id = ?`,
         [
-          brand_id ?? null,
-          category_id ?? null,
-          name ?? null,
-          sku ?? null,
-          description ?? null,
-          purchase_cost ?? null,
-          selling_price ?? null,
+          toOptInt(brand_id),
+          toOptInt(category_id),
+          name !== undefined && name !== '' ? name : null,
+          sku !== undefined && sku !== '' ? String(sku).trim().toUpperCase() : null,
+          description !== undefined ? description : null,
+          toOptNum(purchase_cost),
+          toOptNum(selling_price),
           singleImgUrl,
-          is_active ?? null,
-          is_featured ?? null,
-          is_new_arrival ?? null,
-          is_best_seller ?? null,
-          customization_allowed ?? null,
-          customization_placeholder ?? null,
+          toFlag(is_active),
+          toFlag(is_featured),
+          toFlag(is_new_arrival),
+          toFlag(is_best_seller),
+          toFlag(customization_allowed),
+          customization_placeholder !== undefined ? customization_placeholder : null,
           id
         ]
       );
+
+      // Update variant labels / stock or add new variants if variantsJson provided
+      const rawVariants = req.body.variants || req.body.variantsJson;
+      if (rawVariants) {
+        let parsedVariants = [];
+        try {
+          parsedVariants = typeof rawVariants === 'string' ? JSON.parse(rawVariants) : rawVariants;
+        } catch (_) {
+          parsedVariants = [];
+        }
+        if (Array.isArray(parsedVariants)) {
+          const effSku = (sku && sku.trim()) ? sku.trim().toUpperCase() : existing.sku;
+          const effBrandId = toOptInt(brand_id) ?? existing.brand_id;
+          for (const v of parsedVariants) {
+            const cleanSize = (v.size || 'Standard').trim();
+            const cleanColor = (v.color || 'Default').trim();
+            if (v.id) {
+              await query(
+                `UPDATE product_variants SET size = ?, color = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND product_id = ?`,
+                [cleanSize, cleanColor, v.id, id]
+              );
+            } else {
+              const targetStock = Math.max(0, parseInt(v.stock_quantity ?? v.new_stock ?? 0, 10) || 0);
+              const existingCombo = await getOne(
+                `SELECT id, stock_quantity FROM product_variants WHERE product_id = ? AND LOWER(size) = LOWER(?) AND LOWER(color) = LOWER(?)`,
+                [id, cleanSize, cleanColor]
+              );
+              if (existingCombo) {
+                const prevStock = Number(existingCombo.stock_quantity || 0);
+                const diff = targetStock - prevStock;
+                await query(
+                  `UPDATE product_variants SET size = ?, color = ?, stock_quantity = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+                  [cleanSize, cleanColor, targetStock, existingCombo.id]
+                );
+                if (diff !== 0) {
+                  await query(
+                    `INSERT INTO inventory_transactions (product_id, variant_id, brand_id, transaction_type, quantity_change, previous_stock, new_stock, reference_id, reason, created_by)
+                     VALUES (?, ?, ?, 'ADJUSTMENT', ?, ?, ?, ?, 'Updated variant via Product Edit', ?)`,
+                    [id, existingCombo.id, effBrandId, diff, prevStock, targetStock, `ADJ-${Date.now()}`, req.admin.username]
+                  );
+                }
+              } else {
+                const vSku = `${effSku}-${cleanSize.replace(/\s+/g, '')}-${cleanColor.replace(/\s+/g, '')}-${Date.now().toString().slice(-4)}`.toUpperCase();
+                const insV = await query(
+                  `INSERT INTO product_variants (product_id, size, color, color_hex, sku, stock_quantity, purchased_quantity, sold_quantity, low_stock_threshold)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, 0, 5)`,
+                  [id, cleanSize, cleanColor, v.color_hex || '#111111', vSku, targetStock, targetStock]
+                );
+                if (targetStock > 0) {
+                  await query(
+                    `INSERT INTO inventory_transactions (product_id, variant_id, brand_id, transaction_type, quantity_change, previous_stock, new_stock, reference_id, reason, created_by)
+                     VALUES (?, ?, ?, 'PURCHASE', ?, 0, ?, ?, 'Added variant via Product Edit', ?)`,
+                    [id, insV.insertId, effBrandId, targetStock, targetStock, `ADJ-${Date.now()}`, req.admin.username]
+                  );
+                }
+              }
+            }
+          }
+        }
+      }
 
       // Also update single variant stock if stock_quantity or initial_stock is provided
       const directUnits = req.body.stock_quantity ?? req.body.initial_stock ?? req.body.units;

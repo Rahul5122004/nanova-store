@@ -119,7 +119,7 @@ export default function ProductCard({ product }) {
                         ? 'bg-zinc-100 text-zinc-400 border-zinc-200 line-through cursor-not-allowed'
                         : 'bg-[#FAF8F2] text-[#334155] border-[#E6E0D2] hover:border-[#0A463E]'
                     }`}
-                    title={`${v.size} (${v.color}) - ${v.stock_quantity} left`}
+                    title={isSurprise ? `${v.size} (${v.color})` : `${v.size} (${v.color}) - ${v.stock_quantity} left`}
                   >
                     {v.size}
                   </button>
@@ -145,6 +145,8 @@ export default function ProductCard({ product }) {
             <span className="text-[9.5px] font-bold whitespace-nowrap">
               {isOutOfStock ? (
                 <span className="text-red-600">Out of Stock</span>
+              ) : isSurprise ? (
+                <span className="text-[#0A463E]">Available</span>
               ) : currentStock <= 5 ? (
                 <span className="text-[#B58E2B]">Only {currentStock} left</span>
               ) : (

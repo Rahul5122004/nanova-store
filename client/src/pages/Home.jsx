@@ -1,13 +1,13 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ShieldCheck, Box, RefreshCcw, Sparkles, Shirt, Award, Search } from 'lucide-react';
+import { ArrowRight, Sparkles, Shirt, Search } from 'lucide-react';
 import ProductCard from '../components/storefront/ProductCard';
 import InstagramGallery from '../components/storefront/InstagramGallery';
 import Pagination, { useResponsivePageSize } from '../components/common/Pagination';
 import { useSettings } from '../context/SettingsContext';
 
 export default function Home() {
-  const { whyShopTitle, whyShopSubtitle, teesBrand, giftsBrand } = useSettings();
+  const { teesBrand, giftsBrand } = useSettings();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeFilter, setActiveFilter] = useState('ALL'); // 'ALL' | 'nanova_tees' | 'surprise_nanova'
@@ -51,9 +51,15 @@ export default function Home() {
     );
   };
 
-  const teesProducts = products.filter((p) => (p.brand_code === 'nanova_tees' || p.brand_id === 1) && matchesSearch(p));
-  const giftsProducts = products.filter((p) => (p.brand_code === 'surprise_nanova' || p.brand_id === 2) && matchesSearch(p));
-  const combinedProducts = products.filter((p) => {
+  const isAvailableProduct = (p) => {
+    const isSurprise = p.brand_code === 'surprise_nanova' || p.brand_id === 2;
+    if (isSurprise) return Number(p.total_stock || 0) > 0;
+    return true;
+  };
+  const visibleProducts = products.filter(isAvailableProduct);
+  const teesProducts = visibleProducts.filter((p) => (p.brand_code === 'nanova_tees' || p.brand_id === 1) && matchesSearch(p));
+  const giftsProducts = visibleProducts.filter((p) => (p.brand_code === 'surprise_nanova' || p.brand_id === 2) && matchesSearch(p));
+  const combinedProducts = visibleProducts.filter((p) => {
     if (activeFilter === 'nanova_tees') return (p.brand_code === 'nanova_tees' || p.brand_id === 1) && matchesSearch(p);
     if (activeFilter === 'surprise_nanova') return (p.brand_code === 'surprise_nanova' || p.brand_id === 2) && matchesSearch(p);
     return matchesSearch(p);
@@ -115,7 +121,7 @@ export default function Home() {
                     : 'bg-white text-[#0F172A] border-[#E6E0D2] hover:border-[#0A463E] hover:text-[#0A463E]'
                 }`}
               >
-                All Collections ({products.length})
+                All Collections ({visibleProducts.length})
               </button>
               <button
                 onClick={() => setActiveFilter('nanova_tees')}
@@ -294,73 +300,6 @@ export default function Home() {
           </section>
         </>
       )}
-
-      {/* ========================================================== */}
-      {/* WHY CHOOSE US (WARM IVORY CARDS WITH LOGO ACCENTS)          */}
-      {/* ========================================================== */}
-      <section className="py-12 sm:py-16 border-t border-[#E6E0D2] relative overflow-hidden">
-        <img
-          src="/logo-emerald-symbol.svg"
-          alt=""
-          aria-hidden="true"
-          className="hidden lg:block pointer-events-none select-none absolute -left-4 top-6 w-36 h-36 opacity-[0.14]"
-        />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="text-center max-w-2xl mx-auto mb-10 space-y-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EFF5F4] border border-[#0A463E]/15 text-[10px] uppercase font-extrabold tracking-[0.2em] text-[#0A463E]">
-              BUILT FOR EXCELLENCE
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-black font-syne text-[#0F172A] tracking-tight">
-              {whyShopTitle}
-            </h2>
-            <p className="text-xs sm:text-sm text-[#475569]">
-              {whyShopSubtitle}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            <div className="bg-white p-5 rounded-2xl border border-[#E6E0D2] space-y-3 shadow-sm hover:shadow-md hover:border-[#0A463E]/40 transition text-[#0F172A]">
-              <div className="w-11 h-11 rounded-xl bg-[#EFF5F4] border border-[#0A463E]/15 flex items-center justify-center text-[#0A463E]">
-                <Box className="w-5 h-5" />
-              </div>
-              <h3 className="font-bold text-sm text-[#0F172A]">HD Studio Product View</h3>
-              <p className="text-xs text-[#475569] leading-relaxed">
-                Inspect exact front prints, back typography graphics, and handcrafted gift details with zoom gallery views.
-              </p>
-            </div>
-
-            <div className="bg-white p-5 rounded-2xl border border-[#E6E0D2] space-y-3 shadow-sm hover:shadow-md hover:border-[#B58E2B]/50 transition text-[#0F172A]">
-              <div className="w-11 h-11 rounded-xl bg-[#FEF8EC] border border-[#B58E2B]/30 flex items-center justify-center text-[#B58E2B]">
-                <Award className="w-5 h-5" />
-              </div>
-              <h3 className="font-bold text-sm text-[#0F172A]">Live Size Inventories</h3>
-              <p className="text-xs text-[#475569] leading-relaxed">
-                Every T-shirt size (S, M, L, XL, XXL) and gift variant tracks real-time stock so you order with confidence.
-              </p>
-            </div>
-
-            <div className="bg-white p-5 rounded-2xl border border-[#E6E0D2] space-y-3 shadow-sm hover:shadow-md hover:border-[#0A463E]/40 transition text-[#0F172A]">
-              <div className="w-11 h-11 rounded-xl bg-[#EFF5F4] border border-[#0A463E]/15 flex items-center justify-center text-[#0A463E]">
-                <ShieldCheck className="w-5 h-5" />
-              </div>
-              <h3 className="font-bold text-sm text-[#0F172A]">Direct UPI QR Checkout</h3>
-              <p className="text-xs text-[#475569] leading-relaxed">
-                Scan and pay securely via any UPI app (GPay, PhonePe, Paytm) or Cash on Delivery with instant order bills.
-              </p>
-            </div>
-
-            <div className="bg-white p-5 rounded-2xl border border-[#E6E0D2] space-y-3 shadow-sm hover:shadow-md hover:border-[#25D366]/50 transition text-[#0F172A]">
-              <div className="w-11 h-11 rounded-xl bg-[#ECFDF5] border border-[#25D366]/30 flex items-center justify-center text-[#16A34A]">
-                <RefreshCcw className="w-5 h-5" />
-              </div>
-              <h3 className="font-bold text-sm text-[#0F172A]">Fast WhatsApp Support</h3>
-              <p className="text-xs text-[#475569] leading-relaxed">
-                Direct WhatsApp and phone ordering for personalized photo gifts, student bulk orders, and custom tees.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
 
       {/* Community Instagram Gallery */}
       <InstagramGallery />
