@@ -395,5 +395,10 @@ export async function createTablesIfNotExist() {
     }
   } catch (e) {}
 
+  // Ensure old contact phone 6382092001 is migrated to 8903541632 in existing databases
+  try {
+    await query(`UPDATE brands SET phone = '8903541632', whatsapp = '8903541632' WHERE phone LIKE '%63820%' OR whatsapp LIKE '%63820%'`);
+  } catch (e) {}
+
   console.log(`[DB Schema] All 22 tables verified successfully (${client}).`);
 }

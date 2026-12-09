@@ -51,8 +51,8 @@ export function SettingsProvider({ children }) {
     name: rawTees.name || 'NANOVA TEES',
     code: 'nanova_tees',
     tagline: rawTees.tagline || 'WEAR YOUR VIBE.',
-    phone: rawTees.phone || '6382092001',
-    whatsapp: rawTees.whatsapp || rawTees.phone || '6382092001',
+    phone: rawTees.phone || '8903541632',
+    whatsapp: rawTees.whatsapp || rawTees.phone || '8903541632',
     instagram_handle: rawTees.instagram_handle || '@nanova_tees',
     instagram_url: rawTees.instagram_url || 'https://www.instagram.com/nanova_tees?utm_source=qr&psln=MXd1OXo3Z21rZmh1bQ=='
   };

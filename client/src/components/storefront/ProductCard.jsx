@@ -17,7 +17,7 @@ export default function ProductCard({ product }) {
   const isOutOfStock = currentStock <= 0;
 
   const brand = getBrand(product.brand_code || product.brand_id);
-  const rawPhone = brand.whatsapp || brand.phone || (isTees ? '6382092001' : '8903541632');
+  const rawPhone = brand.whatsapp || brand.phone || '8903541632';
   const brandPhone = rawPhone.replace(/\D/g, '');
 
   const whatsappMsg = `Hello ${isTees ? 'Nanova Tees' : 'Surprise Nova'}, I want to order "${product.name}" ${selectedVariant ? `(Size: ${selectedVariant.size})` : ''} for ₹${Number(product.selling_price).toFixed(0)}.`;

@@ -47,7 +47,7 @@ async function runTestSuite() {
     const nanovaTees = brands.find((b) => b.code === 'nanova_tees');
     const surpriseNanova = brands.find((b) => b.code === 'surprise_nanova');
 
-    if (!nanovaTees || nanovaTees.phone !== '6382092001' || nanovaTees.tagline !== 'WEAR YOUR VIBE.') {
+    if (!nanovaTees || nanovaTees.phone !== '8903541632' || nanovaTees.tagline !== 'WEAR YOUR VIBE.') {
       throw new Error('NANOVA TEES brand identity mismatch!');
     }
     if (!surpriseNanova || surpriseNanova.phone !== '89035 41632' || surpriseNanova.tagline !== 'MAKE EVERY MOMENT SPECIAL.') {

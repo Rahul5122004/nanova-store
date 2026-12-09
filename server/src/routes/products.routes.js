@@ -138,7 +138,7 @@ router.get('/:idOrSlug', async (req, res) => {
       `SELECT p.*, 
               COALESCE(b.name, 'NANOVA') as brand_name, 
               COALESCE(b.code, CASE WHEN p.brand_id = 2 THEN 'surprise_nanova' ELSE 'nanova_tees' END) as brand_code, 
-              COALESCE(b.phone, '6382092001') as brand_phone, 
+              COALESCE(b.phone, '8903541632') as brand_phone, 
               COALESCE(b.instagram_handle, CASE WHEN p.brand_id = 2 THEN '@surprise_nanova' ELSE '@nanova_tees' END) as instagram_handle, 
               COALESCE(c.name, 'All') as category_name, 
               COALESCE(c.slug, 'all') as category_slug

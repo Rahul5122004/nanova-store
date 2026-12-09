@@ -42,7 +42,7 @@ export async function seedDatabase(force = false) {
     await query(
       `INSERT INTO brands (id, code, name, tagline, phone, whatsapp, instagram_handle, instagram_url, logo_symbol, theme_mode)
        VALUES 
-       (1, 'nanova_tees', 'NANOVA TEES', 'WEAR YOUR VIBE.', '6382092001', '6382092001', '@nanova_tees', 'https://www.instagram.com/nanova_tees?utm_source=qr&psln=MXd1OXo3Z21rZmh1bQ==', 'N-GEOMETRIC', 'dark'),
+       (1, 'nanova_tees', 'NANOVA TEES', 'WEAR YOUR VIBE.', '8903541632', '8903541632', '@nanova_tees', 'https://www.instagram.com/nanova_tees?utm_source=qr&psln=MXd1OXo3Z21rZmh1bQ==', 'N-GEOMETRIC', 'dark'),
        (2, 'surprise_nanova', 'SURPRISE NANOVA', 'MAKE EVERY MOMENT SPECIAL.', '89035 41632', '8903541632', '@surprise_nanova', 'https://www.instagram.com/surprise_nanova?utm_source=qr&srtk=aWowazJlY3lzeGx1', 'N-GEOMETRIC', 'luxury')`
     );
   }
