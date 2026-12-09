@@ -53,13 +53,13 @@ export default function ProductDetail() {
     );
   }
 
-  if (!product) {
+  if (!product || Number(product.total_stock || 0) <= 0) {
     return (
       <div className="min-h-screen max-w-7xl mx-auto px-4 py-24 text-center space-y-4">
-        <h2 className="text-2xl font-bold text-[#0F172A]">Product Not Found</h2>
-        <p className="text-xs text-[#475569]">The requested product could not be located in our catalog.</p>
+        <h2 className="text-2xl font-bold text-[#0F172A]">Design Currently Unavailable</h2>
+        <p className="text-xs text-[#475569]">This product is no longer available. Explore our latest available drops instead.</p>
         <Link to="/" className="inline-block px-5 py-2.5 bg-[#0A463E] text-white text-xs font-bold rounded-full shadow-sm">
-          Back to Store
+          Explore Latest Collection
         </Link>
       </div>
     );
@@ -90,8 +90,20 @@ export default function ProductDetail() {
   const whatsappMsg = `Hello ${isTees ? 'Nanova Tees' : 'Surprise Nova'}, I want to order "${product.name}" ${selectedVariant ? `(Size: ${selectedVariant.size})` : ''} for ₹${Number(product.selling_price).toFixed(0)}.`;
   const whatsappUrl = `https://wa.me/91${brandPhone}?text=${encodeURIComponent(whatsappMsg)}`;
 
-  const uniqueSizes = Array.from(new Set(product.variants?.map((v) => v.size) || []));
-  const uniqueColors = Array.from(new Set(product.variants?.map((v) => v.color) || []));
+  const uniqueSizes = Array.from(
+    new Set(
+      (product.variants || [])
+        .filter((v) => Number(v.stock_quantity) > 0)
+        .map((v) => v.size)
+    )
+  );
+  const uniqueColors = Array.from(
+    new Set(
+      (product.variants || [])
+        .filter((v) => Number(v.stock_quantity) > 0)
+        .map((v) => v.color)
+    )
+  );
 
   return (
     <div className="min-h-screen py-8 sm:py-10 bg-transparent text-[#0F172A] transition-colors">
@@ -158,48 +170,35 @@ export default function ProductDetail() {
               {product.description}
             </p>
 
-            {/* SIZE SELECTION MATRIX */}
+            {/* SIZE SELECTION MATRIX (Only Available Sizes, No Internal Stock Numbers) */}
             {uniqueSizes.length > 0 && (
               <div className="space-y-2.5">
                 <div className="flex justify-between items-center text-xs font-bold">
                   <span className="text-[#475569] uppercase tracking-wider">
                     Select Size: <strong className="text-[#0F172A]">{selectedVariant?.size}</strong>
                   </span>
-                  <span className="text-[#64748B] font-medium text-[11px]">
-                    Real-time stock
-                  </span>
                 </div>
 
                 <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
                   {uniqueSizes.map((s) => {
                     const v = product.variants?.find((item) =>
-                      item.size === s && (!selectedVariant || item.color === selectedVariant.color)
-                    ) || product.variants?.find((item) => item.size === s);
+                      item.size === s && Number(item.stock_quantity) > 0 && (!selectedVariant || item.color === selectedVariant.color)
+                    ) || product.variants?.find((item) => item.size === s && Number(item.stock_quantity) > 0);
 
-                    const stockQty = v ? Number(v.stock_quantity) : 0;
                     const isSelected = selectedVariant?.size === s;
-                    const isOut = stockQty <= 0;
 
                     return (
                       <button
                         key={s}
                         type="button"
                         onClick={() => v && setSelectedVariant(v)}
-                        disabled={isOut}
                         className={`py-2.5 rounded-xl text-xs font-bold flex flex-col items-center justify-center transition border ${
                           isSelected
                             ? 'bg-[#0A463E] text-white border-[#0A463E] shadow-sm'
-                            : isOut
-                            ? 'bg-zinc-100 text-zinc-400 border-zinc-200 line-through cursor-not-allowed'
                             : 'bg-[#FAF8F2] text-[#0F172A] border-[#E6E0D2] hover:border-[#0A463E]'
                         }`}
                       >
                         <span className="text-sm">{s}</span>
-                        {!isSurprise && (
-                          <span className="text-[9px] font-semibold opacity-80">
-                            {isOut ? 'Out' : `${stockQty} left`}
-                          </span>
-                        )}
                       </button>
                     );
                   })}
@@ -240,28 +239,14 @@ export default function ProductDetail() {
               </div>
             )}
 
-            {/* STOCK STATUS BOX (Gifts hide exact stock count cleanly) */}
+            {/* AVAILABILITY STATUS BOX (Clean Available only — no internal stock/low-stock shown) */}
             <div className="p-3.5 rounded-xl bg-[#FAF8F2] border border-[#E6E0D2] flex items-center justify-between text-xs">
               <span className="text-[#475569] font-medium">
-                {isSurprise ? 'Availability:' : 'Available Inventory:'}
+                Availability:
               </span>
-              {isOutOfStock ? (
-                <span className="text-red-600 font-bold flex items-center gap-1">
-                  <AlertTriangle className="w-3.5 h-3.5" /> {isSurprise ? 'Currently Unavailable' : 'Out of Stock'}
-                </span>
-              ) : isSurprise ? (
-                <span className="text-[#0A463E] font-bold flex items-center gap-1">
-                  <Check className="w-3.5 h-3.5" /> Available
-                </span>
-              ) : availableStock <= 5 ? (
-                <span className="text-[#B58E2B] font-bold">
-                  Low Stock: Only {availableStock} remaining!
-                </span>
-              ) : (
-                <span className="text-[#0A463E] font-bold flex items-center gap-1">
-                  <Check className="w-3.5 h-3.5" /> {availableStock} in stock
-                </span>
-              )}
+              <span className="text-[#0A463E] font-bold flex items-center gap-1">
+                <Check className="w-3.5 h-3.5" /> Available
+              </span>
             </div>
 
             {/* Customization Note */}

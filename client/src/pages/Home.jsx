@@ -55,8 +55,7 @@ export default function Home() {
   const isLimitedItem = (p) => Number(p.is_limited_edition) === 1 || p.category_slug === 'limited-item';
 
   const isAvailableProduct = (p) => {
-    const isSurprise = p.brand_code === 'surprise_nanova' || p.brand_id === 2;
-    if (isSurprise) return Number(p.total_stock || 0) > 0;
+    if (Number(p.total_stock || 0) <= 0) return false;
     if (isLimitedItem(p)) return false; // Displayed in dedicated Top Limited Showcase
     return true;
   };

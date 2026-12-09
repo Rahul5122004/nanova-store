@@ -191,6 +191,18 @@ router.post('/', async (req, res) => {
             orderNumber
           ]
         );
+
+        // Auto-hide product from main storefront if total remaining stock across all sizes reaches 0
+        const remRow = await tx.getOne(
+          'SELECT COALESCE(SUM(stock_quantity), 0) as total_stock FROM product_variants WHERE product_id = ?',
+          [item.product_id]
+        );
+        if (Number(remRow?.total_stock || 0) <= 0) {
+          await tx.query(
+            'UPDATE products SET is_active = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+            [item.product_id]
+          );
+        }
       }
 
       // Create Payment Entry
@@ -809,6 +821,17 @@ router.post('/manual-bill', authenticateAdmin, async (req, res) => {
                 req.admin?.username || 'admin'
               ]
             );
+
+            const remRow = await tx.getOne(
+              'SELECT COALESCE(SUM(stock_quantity), 0) as total_stock FROM product_variants WHERE product_id = ?',
+              [currentVariant.product_id]
+            );
+            if (Number(remRow?.total_stock || 0) <= 0) {
+              await tx.query(
+                'UPDATE products SET is_active = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+                [currentVariant.product_id]
+              );
+            }
           }
         }
       }

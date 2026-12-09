@@ -53,10 +53,9 @@ export default function TeesStore() {
       .finally(() => setLoading(false));
   }, [activeCategory, searchQuery]);
 
-  // Client-side size filter + hide sold-out Limited Items automatically
+  // Auto-hide any T-Shirt when sold out (total_stock <= 0) + size filter
   const filteredProducts = products.filter((p) => {
-    const isLim = Number(p.is_limited_edition) === 1 || p.category_slug === 'limited-item';
-    if (isLim && Number(p.total_stock || 0) <= 0) return false;
+    if (Number(p.total_stock || 0) <= 0) return false;
     if (selectedSize === 'ALL') return true;
     return p.variants?.some((v) => v.size === selectedSize && Number(v.stock_quantity) > 0);
   });

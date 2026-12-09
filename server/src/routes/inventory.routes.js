@@ -246,6 +246,17 @@ router.post('/adjust', authenticateAdmin, async (req, res) => {
           req.admin.username
         ]
       );
+
+      // 3. Auto-hide product from main website when total stock drops to 0 (and re-activate if restocked > 0)
+      const remRow = await tx.getOne(
+        'SELECT COALESCE(SUM(stock_quantity), 0) as total_stock FROM product_variants WHERE product_id = ?',
+        [variant.product_id]
+      );
+      const nextActive = Number(remRow?.total_stock || 0) > 0 ? 1 : 0;
+      await tx.query(
+        'UPDATE products SET is_active = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+        [nextActive, variant.product_id]
+      );
     });
 
     // Send notification if now out of stock or low stock

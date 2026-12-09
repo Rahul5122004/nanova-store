@@ -7,7 +7,8 @@ import { useSettings } from '../../context/SettingsContext';
 export default function ProductCard({ product }) {
   const { addToCart } = useCart();
   const { getBrand } = useSettings();
-  const [selectedVariant, setSelectedVariant] = useState(product.variants?.[0] || null);
+  const inStockVariants = (product.variants || []).filter((v) => Number(v.stock_quantity) > 0);
+  const [selectedVariant, setSelectedVariant] = useState(inStockVariants[0] || product.variants?.[0] || null);
   const [addedNotice, setAddedNotice] = useState(false);
 
   const isTees = product.brand_code === 'nanova_tees' || product.brand_id === 1;
@@ -102,12 +103,11 @@ export default function ProductCard({ product }) {
             </h3>
           </Link>
 
-          {/* Compact Single-Row Size Pills */}
-          {product.variants && product.variants.length > 0 && (
+          {/* Compact Single-Row Size Pills (Only Available Sizes, No Stock Numbers) */}
+          {inStockVariants.length > 0 && (
             <div className="flex items-center gap-1 overflow-x-auto scrollbar-none pb-0.5">
-              {product.variants.map((v) => {
+              {inStockVariants.map((v) => {
                 const isSelected = selectedVariant?.id === v.id;
-                const isVariantOut = Number(v.stock_quantity) <= 0;
                 return (
                   <button
                     key={v.id}
@@ -116,15 +116,12 @@ export default function ProductCard({ product }) {
                       e.preventDefault();
                       setSelectedVariant(v);
                     }}
-                    disabled={isVariantOut}
                     className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold transition border flex-shrink-0 ${
                       isSelected
                         ? 'bg-[#0A463E] text-white border-[#0A463E] shadow-xs'
-                        : isVariantOut
-                        ? 'bg-zinc-100 text-zinc-400 border-zinc-200 line-through cursor-not-allowed'
                         : 'bg-[#FAF8F2] text-[#334155] border-[#E6E0D2] hover:border-[#0A463E]'
                     }`}
-                    title={isSurprise ? `${v.size} (${v.color})` : `${v.size} (${v.color}) - ${v.stock_quantity} left`}
+                    title={`${v.size} (${v.color})`}
                   >
                     {v.size}
                   </button>
@@ -148,15 +145,7 @@ export default function ProductCard({ product }) {
               )}
             </div>
             <span className="text-[9.5px] font-bold whitespace-nowrap">
-              {isOutOfStock ? (
-                <span className="text-red-600">Out of Stock</span>
-              ) : isSurprise ? (
-                <span className="text-[#0A463E]">Available</span>
-              ) : currentStock <= 5 ? (
-                <span className="text-[#B58E2B]">Only {currentStock} left</span>
-              ) : (
-                <span className="text-[#0A463E]">In Stock</span>
-              )}
+              <span className="text-[#0A463E]">{isOutOfStock ? 'Unavailable' : 'Available'}</span>
             </span>
           </div>
 

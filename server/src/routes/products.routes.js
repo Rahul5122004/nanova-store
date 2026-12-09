@@ -115,10 +115,12 @@ router.get('/', async (req, res) => {
       prod.in_stock = prod.total_stock > 0;
     }
 
+    const visibleProducts = activeOnly === 'true' ? products.filter((p) => p.total_stock > 0) : products;
+
     res.json({
       success: true,
-      count: products.length,
-      products
+      count: visibleProducts.length,
+      products: visibleProducts
     });
   } catch (err) {
     console.error('[Get Products Error]:', err);
