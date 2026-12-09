@@ -6,12 +6,46 @@ import { uploadProductImages } from '../middleware/upload.js';
 const router = express.Router();
 
 /**
+ * Ensure the T-Shirt "Limited Item" category exists in DB (safe for existing Postgres/SQLite)
+ */
+async function ensureLimitedCategory() {
+  let row = await getOne(`SELECT id FROM categories WHERE slug = 'limited-item'`);
+  if (!row) {
+    const ins = await query(
+      `INSERT INTO categories (brand_id, name, slug, description, sort_order, is_active)
+       VALUES (1, 'Limited Item', 'limited-item', 'Exclusive single-piece or ultra-limited size drops featured at the top of the store.', 1, 1)`
+    );
+    return ins.insertId;
+  }
+  return row.id;
+}
+
+/**
+ * Public: List all active categories (ensuring Limited Item exists under NANOVA TEES)
+ */
+router.get('/categories', async (req, res) => {
+  try {
+    await ensureLimitedCategory();
+    const categories = await query(
+      `SELECT id, brand_id, name, slug, description, sort_order
+       FROM categories
+       WHERE is_active = 1
+       ORDER BY brand_id ASC, sort_order DESC, id ASC`
+    );
+    res.json({ success: true, categories });
+  } catch (err) {
+    console.error('[Get Categories Error]:', err);
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+/**
  * Public & Admin: List products
  * Query params: brand (code or id), category (slug or id), search, featured, limit
  */
 router.get('/', async (req, res) => {
   try {
-    const { brand, category, search, featured, activeOnly = 'true' } = req.query;
+    const { brand, category, search, featured, limited, activeOnly = 'true' } = req.query;
 
     let sql = `
       SELECT p.*, 
@@ -52,6 +86,10 @@ router.get('/', async (req, res) => {
 
     if (featured === '1' || featured === 'true') {
       sql += ' AND p.is_featured = 1';
+    }
+
+    if (limited === '1' || limited === 'true') {
+      sql += " AND (p.is_limited_edition = 1 OR c.slug = 'limited-item')";
     }
 
     if (search) {
@@ -166,6 +204,7 @@ router.post(
         is_featured = 1,
         is_new_arrival = 1,
         is_best_seller = 0,
+        is_limited_edition = 0,
         variantsJson,
         variants: bodyVariants,
         initial_stock,
@@ -184,16 +223,30 @@ router.post(
       const randomSuffix = Math.floor(100 + Math.random() * 900);
       const finalSku = (sku && sku.trim()) ? sku.trim().toUpperCase() : `${prefix}-${cleanName}-${randomSuffix}`;
 
+      const resolvedBrandId = Number(brand_id || 1);
+      let resolvedCategoryId = category_id;
+      let isLimitedCategory = false;
+      if (String(category_id) === 'limited-item') {
+        resolvedCategoryId = await ensureLimitedCategory();
+        isLimitedCategory = true;
+      } else if (resolvedCategoryId && !isNaN(resolvedCategoryId)) {
+        const catRow = await getOne('SELECT slug FROM categories WHERE id = ?', [Number(resolvedCategoryId)]);
+        if (catRow?.slug === 'limited-item') isLimitedCategory = true;
+      }
+
+      const rawLim = is_limited_edition === true || is_limited_edition === 'true' || Number(is_limited_edition) === 1;
+      const finalIsLimited = resolvedBrandId === 1 && (isLimitedCategory || rawLim) ? 1 : 0;
+
       const prodRes = await query(
         `INSERT INTO products (
           brand_id, category_id, sku, name, slug, description,
           purchase_cost, selling_price, front_image, back_image,
           model_3d_type, customization_allowed, customization_placeholder,
-          is_active, is_featured, is_new_arrival, is_best_seller
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, 1, ?, ?, ?)`,
+          is_active, is_featured, is_new_arrival, is_best_seller, is_limited_edition
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, 1, ?, ?, ?, ?)`,
         [
-          brand_id,
-          category_id,
+          resolvedBrandId,
+          resolvedCategoryId,
           finalSku,
           name,
           finalSlug,
@@ -206,7 +259,8 @@ router.post(
           customization_placeholder,
           is_featured ? 1 : 0,
           is_new_arrival ? 1 : 0,
-          is_best_seller ? 1 : 0
+          is_best_seller ? 1 : 0,
+          finalIsLimited
         ]
       );
 
@@ -244,7 +298,7 @@ router.post(
         }
         usedSkus.add(vSku);
 
-        const initStock = Math.max(0, Number(v.stock_quantity || 0));
+        const initStock = Math.max(0, Number(v.stock_quantity !== undefined ? v.stock_quantity : (finalIsLimited ? 1 : 0)));
 
         const vRes = await query(
           `INSERT INTO product_variants (product_id, size, color, color_hex, sku, stock_quantity, purchased_quantity, sold_quantity, low_stock_threshold)
@@ -336,6 +390,7 @@ router.put(
         is_featured,
         is_new_arrival,
         is_best_seller,
+        is_limited_edition,
         customization_allowed,
         customization_placeholder
       } = req.body;
@@ -358,6 +413,27 @@ router.put(
         ? `/uploads/products/${uploadedFile.filename}`
         : req.body.image_url || req.body.front_image_url || existing.front_image;
 
+      const effBrandIdForUpdate = toOptInt(brand_id) ?? existing.brand_id;
+      let resolvedUpdCatId = toOptInt(category_id);
+      let updIsLimitedCat = false;
+      if (String(category_id) === 'limited-item') {
+        resolvedUpdCatId = await ensureLimitedCategory();
+        updIsLimitedCat = true;
+      } else if (resolvedUpdCatId !== null) {
+        const catRow = await getOne('SELECT slug FROM categories WHERE id = ?', [resolvedUpdCatId]);
+        if (catRow?.slug === 'limited-item') updIsLimitedCat = true;
+      }
+
+      const explicitLimitedFlag = toFlag(is_limited_edition);
+      const nextLimitedFlag =
+        effBrandIdForUpdate !== 1
+          ? 0
+          : updIsLimitedCat
+          ? 1
+          : explicitLimitedFlag !== null
+          ? explicitLimitedFlag
+          : null;
+
       await query(
         `UPDATE products SET
           brand_id = COALESCE(?, brand_id),
@@ -372,13 +448,14 @@ router.put(
           is_featured = COALESCE(?, is_featured),
           is_new_arrival = COALESCE(?, is_new_arrival),
           is_best_seller = COALESCE(?, is_best_seller),
+          is_limited_edition = COALESCE(?, is_limited_edition),
           customization_allowed = COALESCE(?, customization_allowed),
           customization_placeholder = COALESCE(?, customization_placeholder),
           updated_at = CURRENT_TIMESTAMP
         WHERE id = ?`,
         [
           toOptInt(brand_id),
-          toOptInt(category_id),
+          resolvedUpdCatId,
           name !== undefined && name !== '' ? name : null,
           sku !== undefined && sku !== '' ? String(sku).trim().toUpperCase() : null,
           description !== undefined ? description : null,
@@ -389,6 +466,7 @@ router.put(
           toFlag(is_featured),
           toFlag(is_new_arrival),
           toFlag(is_best_seller),
+          nextLimitedFlag,
           toFlag(customization_allowed),
           customization_placeholder !== undefined ? customization_placeholder : null,
           id

@@ -49,6 +49,11 @@ export default function ProductCard({ product }) {
 
         {/* Top-Left Compact Status Badges */}
         <div className="absolute top-2 left-2 flex flex-col gap-1 z-10">
+          {(Number(product.is_limited_edition) === 1 || product.category_slug === 'limited-item') && (
+            <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider bg-[#072B26] text-[#F5D06A] border border-[#D9AE42]/70 shadow-sm">
+              Limited
+            </span>
+          )}
           {product.is_new_arrival === 1 && (
             <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider bg-[#0A463E] text-white shadow-sm">
               New

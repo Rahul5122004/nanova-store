@@ -26,7 +26,8 @@ export default function TeesStore() {
     { id: 'printed-tees', name: 'Printed Tees' },
     { id: 'custom-tees', name: 'Custom Tees' },
     { id: 'new-arrivals-tees', name: 'New Arrivals' },
-    { id: 'best-sellers-tees', name: 'Best Sellers' }
+    { id: 'best-sellers-tees', name: 'Best Sellers' },
+    { id: 'limited-item', name: 'Limited Item' }
   ];
 
   const sizes = ['ALL', 'S', 'M', 'L', 'XL', 'XXL'];
@@ -52,8 +53,10 @@ export default function TeesStore() {
       .finally(() => setLoading(false));
   }, [activeCategory, searchQuery]);
 
-  // Client-side size filter
+  // Client-side size filter + hide sold-out Limited Items automatically
   const filteredProducts = products.filter((p) => {
+    const isLim = Number(p.is_limited_edition) === 1 || p.category_slug === 'limited-item';
+    if (isLim && Number(p.total_stock || 0) <= 0) return false;
     if (selectedSize === 'ALL') return true;
     return p.variants?.some((v) => v.size === selectedSize && Number(v.stock_quantity) > 0);
   });

@@ -58,6 +58,7 @@ export async function seedDatabase(force = false) {
       { brand_id: 1, name: 'Custom T-Shirts', slug: 'custom-tees', desc: 'Personalized artwork and bespoke typography for your crew.' },
       { brand_id: 1, name: 'New Arrivals', slug: 'new-arrivals-tees', desc: 'The freshest seasonal drops and limited edition pieces.' },
       { brand_id: 1, name: 'Best Sellers', slug: 'best-sellers-tees', desc: 'Customer-favorite streetwear staples with unmatched reviews.' },
+      { brand_id: 1, name: 'Limited Item', slug: 'limited-item', desc: 'Exclusive single-piece or ultra-limited size drops featured at the top of the store.' },
       
       // Surprise Nanova
       { brand_id: 2, name: 'Birthday Gifts', slug: 'birthday-gifts', desc: 'Memorable birthday hampers curated with love and joy.' },

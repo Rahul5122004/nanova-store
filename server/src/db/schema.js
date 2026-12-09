@@ -72,6 +72,7 @@ export async function createTablesIfNotExist() {
       is_featured INTEGER DEFAULT 0,
       is_new_arrival INTEGER DEFAULT 0,
       is_best_seller INTEGER DEFAULT 0,
+      is_limited_edition INTEGER DEFAULT 0,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (brand_id) REFERENCES brands(id) ON DELETE CASCADE,
@@ -376,6 +377,22 @@ export async function createTablesIfNotExist() {
   // Safe Alter Table migrations
   try {
     await query(`ALTER TABLE payments ADD COLUMN notes TEXT`);
+  } catch (e) {}
+  try {
+    await query(`ALTER TABLE products ADD COLUMN is_limited_edition INTEGER DEFAULT 0`);
+  } catch (e) {}
+
+  // Ensure Limited Item category exists under NANOVA TEES (brand_id = 1) even on pre-existing databases
+  try {
+    const { getOne } = await import('./index.js');
+    const existingLimCat = await getOne(`SELECT id FROM categories WHERE slug = 'limited-item'`);
+    const hasBrandOne = await getOne(`SELECT id FROM brands WHERE id = 1`);
+    if (!existingLimCat && hasBrandOne) {
+      await query(
+        `INSERT INTO categories (brand_id, name, slug, description, sort_order, is_active)
+         VALUES (1, 'Limited Item', 'limited-item', 'Exclusive single-piece or ultra-limited size drops featured on the main showcase.', 1, 1)`
+      );
+    }
   } catch (e) {}
 
   console.log(`[DB Schema] All 22 tables verified successfully (${client}).`);

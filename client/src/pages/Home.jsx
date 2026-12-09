@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Sparkles, Shirt, Search } from 'lucide-react';
 import ProductCard from '../components/storefront/ProductCard';
+import LimitedShowcase from '../components/storefront/LimitedShowcase';
 import InstagramGallery from '../components/storefront/InstagramGallery';
 import Pagination, { useResponsivePageSize } from '../components/common/Pagination';
 import { useSettings } from '../context/SettingsContext';
@@ -51,9 +52,12 @@ export default function Home() {
     );
   };
 
+  const isLimitedItem = (p) => Number(p.is_limited_edition) === 1 || p.category_slug === 'limited-item';
+
   const isAvailableProduct = (p) => {
     const isSurprise = p.brand_code === 'surprise_nanova' || p.brand_id === 2;
     if (isSurprise) return Number(p.total_stock || 0) > 0;
+    if (isLimitedItem(p)) return false; // Displayed in dedicated Top Limited Showcase
     return true;
   };
   const visibleProducts = products.filter(isAvailableProduct);
@@ -84,7 +88,12 @@ export default function Home() {
   return (
     <div className="min-h-screen transition-colors">
       {/* ========================================================== */}
-      {/* TOP DIRECT COLLECTION HEADER + FILTER BAR (NO DUAL EXPLORE) */}
+      {/* TOP EXCLUSIVE LIMITED COLLECTION 3D CAROUSEL (FIRST SECTION) */}
+      {/* ========================================================== */}
+      {!loading && <LimitedShowcase products={products} />}
+
+      {/* ========================================================== */}
+      {/* COLLECTION HEADER + FILTER BAR */}
       {/* ========================================================== */}
       <section className="relative pt-5 pb-4 sm:pt-7 sm:pb-6 border-b border-[#E6E0D2] bg-white/75 backdrop-blur-sm overflow-hidden">
         {/* Crisp Darker Emerald-Gold Nanova Logo Filling Open Right Space */}

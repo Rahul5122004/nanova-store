@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ShoppingBag, ArrowLeft, Check, ShieldCheck, Truck, Sparkles, Shirt, AlertTriangle, PhoneCall } from 'lucide-react';
 import ProductImageViewer from '../components/storefront/ProductImageViewer';
 import { useCart } from '../context/CartContext';
@@ -7,6 +7,8 @@ import { useSettings } from '../context/SettingsContext';
 
 export default function ProductDetail() {
   const { idOrSlug } = useParams();
+  const [searchParams] = useSearchParams();
+  const requestedSize = searchParams.get('size');
   const navigate = useNavigate();
   const { addToCart } = useCart();
   const { getBrand } = useSettings();
@@ -25,7 +27,14 @@ export default function ProductDetail() {
       .then((data) => {
         if (data.success && data.product) {
           setProduct(data.product);
-          const inStockVar = data.product.variants?.find((v) => Number(v.stock_quantity) > 0);
+          const matchingRequested = requestedSize
+            ? data.product.variants?.find(
+                (v) =>
+                  String(v.size || '').trim().toUpperCase() === String(requestedSize).trim().toUpperCase() &&
+                  Number(v.stock_quantity) > 0
+              )
+            : null;
+          const inStockVar = matchingRequested || data.product.variants?.find((v) => Number(v.stock_quantity) > 0);
           setSelectedVariant(inStockVar || data.product.variants?.[0] || null);
         }
       })

@@ -22,9 +22,30 @@ import {
 import AdminLayout from '../../components/admin/AdminLayout';
 import { useAuth } from '../../context/AuthContext';
 
+const LIMITED_SIZES = ['M', 'L', 'XL', 'XXL'];
+
+const FALLBACK_CATEGORIES = [
+  { id: 1, brand_id: 1, name: 'Oversized T-Shirts', slug: 'oversized-tees' },
+  { id: 2, brand_id: 1, name: 'Regular Fit T-Shirts', slug: 'regular-fit-tees' },
+  { id: 3, brand_id: 1, name: 'Printed T-Shirts', slug: 'printed-tees' },
+  { id: 4, brand_id: 1, name: 'Custom T-Shirts', slug: 'custom-tees' },
+  { id: 5, brand_id: 1, name: 'New Arrivals', slug: 'new-arrivals-tees' },
+  { id: 6, brand_id: 1, name: 'Best Sellers', slug: 'best-sellers-tees' },
+  { id: 'limited-item', brand_id: 1, name: 'Limited Item', slug: 'limited-item' },
+  { id: 7, brand_id: 2, name: 'Birthday Gifts', slug: 'birthday-gifts' },
+  { id: 8, brand_id: 2, name: 'Anniversary Gifts', slug: 'anniversary-gifts' },
+  { id: 9, brand_id: 2, name: 'Couple Gifts', slug: 'couple-gifts' },
+  { id: 10, brand_id: 2, name: 'Personalized Gifts', slug: 'personalized-gifts' },
+  { id: 11, brand_id: 2, name: 'Gift Hampers', slug: 'gift-hampers' },
+  { id: 12, brand_id: 2, name: 'Surprise Boxes', slug: 'surprise-boxes' },
+  { id: 13, brand_id: 2, name: 'Customized Gifts', slug: 'customized-gifts' },
+  { id: 14, brand_id: 2, name: 'Special Occasion Gifts', slug: 'special-occasion-gifts' }
+];
+
 export default function AdminProducts() {
   const { token } = useAuth();
   const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState(FALLBACK_CATEGORIES);
   const [loading, setLoading] = useState(true);
   const [brandFilter, setBrandFilter] = useState('all');
   const [search, setSearch] = useState('');
@@ -43,6 +64,7 @@ export default function AdminProducts() {
     is_best_seller: 0,
     is_new_arrival: 1,
     is_featured: 1,
+    is_limited_edition: 0,
     is_active: 1,
     customization_allowed: 0,
     customization_placeholder: '',
@@ -67,8 +89,12 @@ export default function AdminProducts() {
     customization_placeholder: '',
     is_featured: 1,
     is_new_arrival: 1,
-    is_best_seller: 0
+    is_best_seller: 0,
+    is_limited_edition: 0
   });
+
+  const [limitedSelectedSizes, setLimitedSelectedSizes] = useState(['L']);
+  const [limitedColor, setLimitedColor] = useState('Limited Edition');
 
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
@@ -97,11 +123,36 @@ export default function AdminProducts() {
           { size: 'XXL', color: 'Black', color_hex: '#111111', stock_quantity: '8', low_stock_threshold: 5 }
         ];
 
+  const isLimitedCategory = (brandId, catId) => {
+    if (Number(brandId) !== 1) return false;
+    if (String(catId) === 'limited-item') return true;
+    const match = categories.find((c) => String(c.id) === String(catId));
+    return match?.slug === 'limited-item';
+  };
+
+  const getCategoriesForBrand = (brandId) => {
+    const bId = Number(brandId);
+    const list = categories.filter((c) => Number(c.brand_id) === bId);
+    if (bId === 1 && !list.some((c) => c.slug === 'limited-item')) {
+      return [...list, { id: 'limited-item', brand_id: 1, name: 'Limited Item', slug: 'limited-item' }];
+    }
+    return list;
+  };
+
+  const isAddLimitedMode = isLimitedCategory(formData.brand_id, formData.category_id);
+
+  const toggleLimitedSize = (size) => {
+    setLimitedSelectedSizes((prev) =>
+      prev.includes(size) ? prev.filter((s) => s !== size) : [...prev, size]
+    );
+  };
+
   const handleOpenAddModal = () => {
     const defaultBrand = brandFilter === 'surprise_nanova' ? 2 : 1;
+    const defaultCats = getCategoriesForBrand(defaultBrand);
     setFormData({
       brand_id: defaultBrand,
-      category_id: defaultBrand === 1 ? 1 : 7,
+      category_id: defaultCats[0]?.id || (defaultBrand === 1 ? 1 : 7),
       sku: '',
       name: '',
       description: '',
@@ -112,8 +163,11 @@ export default function AdminProducts() {
       customization_placeholder: '',
       is_featured: 1,
       is_new_arrival: 1,
-      is_best_seller: 0
+      is_best_seller: 0,
+      is_limited_edition: 0
     });
+    setLimitedSelectedSizes(['L']);
+    setLimitedColor('Limited Edition');
     setVariantsList(getDefaultVariantsForBrand(defaultBrand));
     setImageFile(null);
     setImagePreview(null);
@@ -133,13 +187,26 @@ export default function AdminProducts() {
 
   const handleBrandChange = (newBrandId) => {
     const brandId = Number(newBrandId);
+    const defaultCats = getCategoriesForBrand(brandId);
     setFormData({
       ...formData,
       brand_id: brandId,
-      category_id: brandId === 1 ? 1 : 7
+      category_id: defaultCats[0]?.id || (brandId === 1 ? 1 : 7),
+      is_limited_edition: 0
     });
     setVariantsList(getDefaultVariantsForBrand(brandId));
   };
+
+  useEffect(() => {
+    fetch('/api/products/categories')
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.success && Array.isArray(data.categories) && data.categories.length > 0) {
+          setCategories(data.categories);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const loadProducts = () => {
     setLoading(true);
@@ -184,22 +251,42 @@ export default function AdminProducts() {
     setModalError('');
 
     try {
-      const cleanedVariants = variantsList.map((v) => ({
-        size: (v.size || 'Standard').trim(),
-        color: (v.color || 'Default').trim(),
-        color_hex: v.color_hex || '#000000',
-        stock_quantity: Math.max(0, parseInt(v.stock_quantity, 10) || 0),
-        low_stock_threshold: Number(v.low_stock_threshold || 5)
-      }));
+      let cleanedVariants = [];
+      if (isAddLimitedMode) {
+        if (limitedSelectedSizes.length === 0) {
+          throw new Error('Please select at least one size (M, L, XL, or XXL) for this Limited Item.');
+        }
+        cleanedVariants = limitedSelectedSizes.map((sz) => ({
+          size: sz,
+          color: (limitedColor || 'Limited Edition').trim(),
+          color_hex: '#111111',
+          stock_quantity: 1,
+          low_stock_threshold: 1
+        }));
+      } else {
+        cleanedVariants = variantsList.map((v) => ({
+          size: (v.size || 'Standard').trim(),
+          color: (v.color || 'Default').trim(),
+          color_hex: v.color_hex || '#000000',
+          stock_quantity: Math.max(0, parseInt(v.stock_quantity, 10) || 0),
+          low_stock_threshold: Number(v.low_stock_threshold || 5)
+        }));
 
-      if (cleanedVariants.length === 0) {
-        throw new Error('Please add at least one size / unit variant row.');
+        if (cleanedVariants.length === 0) {
+          throw new Error('Please add at least one size / unit variant row.');
+        }
       }
 
       const totalUnitsAdded = cleanedVariants.reduce((s, v) => s + v.stock_quantity, 0);
 
       const data = new FormData();
-      Object.keys(formData).forEach((k) => data.append(k, formData[k]));
+      Object.keys(formData).forEach((k) => {
+        if (k === 'is_limited_edition') {
+          data.append(k, isAddLimitedMode ? '1' : String(formData[k] || 0));
+        } else {
+          data.append(k, formData[k]);
+        }
+      });
       if (imageFile) data.append('front_image', imageFile);
       data.append('variants', JSON.stringify(cleanedVariants));
       data.append('variantsJson', JSON.stringify(cleanedVariants));
@@ -219,7 +306,11 @@ export default function AdminProducts() {
       setShowAddModal(false);
       setImageFile(null);
       setImagePreview(null);
-      setStatusMsg(`Product "${formData.name}" created with ${totalUnitsAdded} stock units!`);
+      setStatusMsg(
+        isAddLimitedMode
+          ? `Limited Item "${formData.name}" published (${limitedSelectedSizes.join(', ')}) — now live in top showcase!`
+          : `Product "${formData.name}" created with ${totalUnitsAdded} stock units!`
+      );
       setTimeout(() => setStatusMsg(''), 5000);
       setFormData({
         brand_id: 1,
@@ -234,8 +325,10 @@ export default function AdminProducts() {
         customization_placeholder: '',
         is_featured: 1,
         is_new_arrival: 1,
-        is_best_seller: 0
+        is_best_seller: 0,
+        is_limited_edition: 0
       });
+      setLimitedSelectedSizes(['L']);
       setVariantsList(getDefaultVariantsForBrand(1));
       loadProducts();
     } catch (err) {
@@ -278,6 +371,7 @@ export default function AdminProducts() {
       is_best_seller: Number(prod.is_best_seller) === 1 ? 1 : 0,
       is_new_arrival: Number(prod.is_new_arrival) === 1 ? 1 : 0,
       is_featured: Number(prod.is_featured) === 1 ? 1 : 0,
+      is_limited_edition: (Number(prod.is_limited_edition) === 1 || prod.category_slug === 'limited-item') ? 1 : 0,
       is_active: Number(prod.is_active ?? 1) === 1 ? 1 : 0,
       customization_allowed: Number(prod.customization_allowed) === 1 ? 1 : 0,
       customization_placeholder: prod.customization_placeholder || '',
@@ -311,6 +405,7 @@ export default function AdminProducts() {
       form.append('is_best_seller', String(adjustForm.is_best_seller));
       form.append('is_new_arrival', String(adjustForm.is_new_arrival));
       form.append('is_featured', String(adjustForm.is_featured));
+      form.append('is_limited_edition', Number(adjustForm.brand_id) === 1 ? String(adjustForm.is_limited_edition) : '0');
       form.append('is_active', String(adjustForm.is_active));
       form.append('customization_allowed', String(adjustForm.customization_allowed));
       form.append('customization_placeholder', adjustForm.customization_placeholder || '');
@@ -523,6 +618,11 @@ export default function AdminProducts() {
                           >
                             {isTees ? 'NANOVA TEES' : 'SURPRISE NANOVA'}
                           </span>
+                          {(Number(p.is_limited_edition) === 1 || p.category_slug === 'limited-item') && (
+                            <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-emerald-950/90 text-emerald-300 border border-emerald-600/60">
+                              LIMITED
+                            </span>
+                          )}
                           <span className="text-[10px] text-zinc-400">{p.category_name}</span>
                         </div>
                       </div>
@@ -629,6 +729,11 @@ export default function AdminProducts() {
                               {Number(p.is_best_seller) === 1 && (
                                 <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[9px] font-bold">
                                   Best Seller
+                                </span>
+                              )}
+                              {(Number(p.is_limited_edition) === 1 || p.category_slug === 'limited-item') && (
+                                <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[9px] font-bold">
+                                  Limited Drop
                                 </span>
                               )}
                               {Number(p.is_active) === 0 && (
@@ -749,33 +854,25 @@ export default function AdminProducts() {
 
                   <div>
                     <label className="text-[11px] font-semibold text-zinc-300 block mb-1">Category *</label>
-                    <select
-                      value={adjustForm.category_id}
-                      onChange={(e) => setAdjustForm({ ...adjustForm, category_id: Number(e.target.value) })}
-                      className="w-full bg-zinc-900 border border-zinc-700 px-3 py-2 text-xs rounded-xl text-white font-semibold"
-                    >
-                      {Number(adjustForm.brand_id) === 1 ? (
-                        <>
-                          <option value={1}>Oversized T-Shirts</option>
-                          <option value={2}>Regular Fit T-Shirts</option>
-                          <option value={3}>Printed T-Shirts</option>
-                          <option value={4}>Custom T-Shirts</option>
-                          <option value={5}>New Arrivals</option>
-                          <option value={6}>Best Sellers</option>
-                        </>
-                      ) : (
-                        <>
-                          <option value={7}>Birthday Gifts</option>
-                          <option value={8}>Anniversary Gifts</option>
-                          <option value={9}>Couple Gifts</option>
-                          <option value={10}>Personalized Gifts</option>
-                          <option value={11}>Gift Hampers</option>
-                          <option value={12}>Surprise Boxes</option>
-                          <option value={13}>Customized Gifts</option>
-                          <option value={14}>Special Occasion Gifts</option>
-                        </>
-                      )}
-                    </select>
+                      <select
+                        value={adjustForm.category_id}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          const isLim = isLimitedCategory(adjustForm.brand_id, val);
+                          setAdjustForm({
+                            ...adjustForm,
+                            category_id: val === 'limited-item' ? val : Number(val),
+                            is_limited_edition: isLim ? 1 : adjustForm.is_limited_edition
+                          });
+                        }}
+                        className="w-full bg-zinc-900 border border-zinc-700 px-3 py-2 text-xs rounded-xl text-white font-semibold"
+                      >
+                        {getCategoriesForBrand(adjustForm.brand_id).map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </select>
                   </div>
 
                   <div>
@@ -887,6 +984,18 @@ export default function AdminProducts() {
                       />
                       <span className="font-semibold text-white">Show on Website</span>
                     </label>
+
+                    {Number(adjustForm.brand_id) === 1 && (
+                      <label className="flex items-center gap-2 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={adjustForm.is_limited_edition === 1}
+                          onChange={(e) => setAdjustForm({ ...adjustForm, is_limited_edition: e.target.checked ? 1 : 0 })}
+                          className="accent-emerald-400 w-4 h-4 rounded"
+                        />
+                        <span className="font-semibold text-emerald-300">Limited Top Showcase</span>
+                      </label>
+                    )}
 
                     <label className="flex items-center gap-2 cursor-pointer select-none sm:col-span-2">
                       <input
@@ -1097,30 +1206,22 @@ export default function AdminProducts() {
                     <label className="text-xs font-semibold text-zinc-300">Category *</label>
                     <select
                       value={formData.category_id}
-                      onChange={(e) => setFormData({ ...formData, category_id: Number(e.target.value) })}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        const isLim = isLimitedCategory(formData.brand_id, val);
+                        setFormData({
+                          ...formData,
+                          category_id: val === 'limited-item' ? val : Number(val),
+                          is_limited_edition: isLim ? 1 : 0
+                        });
+                      }}
                       className="w-full bg-[#181822] border border-zinc-700 text-white px-3.5 py-2.5 text-xs rounded-xl focus:outline-none focus:border-zinc-500"
                     >
-                      {formData.brand_id === 1 ? (
-                        <>
-                          <option value={1}>Oversized T-Shirts</option>
-                          <option value={2}>Regular Fit T-Shirts</option>
-                          <option value={3}>Printed T-Shirts</option>
-                          <option value={4}>Custom T-Shirts</option>
-                          <option value={5}>New Arrivals</option>
-                          <option value={6}>Best Sellers</option>
-                        </>
-                      ) : (
-                        <>
-                          <option value={7}>Birthday Gifts</option>
-                          <option value={8}>Anniversary Gifts</option>
-                          <option value={9}>Couple Gifts</option>
-                          <option value={10}>Personalized Gifts</option>
-                          <option value={11}>Gift Hampers</option>
-                          <option value={12}>Surprise Boxes</option>
-                          <option value={13}>Customized Gifts</option>
-                          <option value={14}>Special Occasion Gifts</option>
-                        </>
-                      )}
+                      {getCategoriesForBrand(formData.brand_id).map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
                     </select>
                   </div>
 
@@ -1212,84 +1313,144 @@ export default function AdminProducts() {
                   )}
                 </div>
 
-                {/* Size & Colour Variant Matrix Generator */}
-                <div className="space-y-3 pt-2">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h4 className="text-xs font-bold text-white uppercase tracking-wider">
-                        Initial Size &amp; Colour Inventory Matrix
-                      </h4>
-                      <p className="text-[10px] text-zinc-400">Isolated stock tracked per Size + Colour</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleAddVariantRow}
-                      className="text-xs font-bold text-amber-400 hover:text-amber-300 flex items-center gap-1"
-                    >
-                      <Plus className="w-3 h-3" /> Add Variant
-                    </button>
-                  </div>
-
-                  <div className="space-y-2">
-                    {variantsList.map((row, idx) => (
-                      <div
-                        key={idx}
-                        className="grid grid-cols-12 gap-2 items-center bg-[#14141c] p-2.5 rounded-xl border border-zinc-800 text-xs"
-                      >
-                        <div className="col-span-3">
-                          <input
-                            type="text"
-                            placeholder="Size (e.g. L)"
-                            value={row.size}
-                            onChange={(e) => handleVariantChange(idx, 'size', e.target.value)}
-                            className="w-full bg-[#1c1c28] border border-zinc-700 text-white px-2 py-1.5 text-xs rounded-lg"
-                          />
-                        </div>
-                        <div className="col-span-3">
-                          <input
-                            type="text"
-                            placeholder="Color (e.g. Black)"
-                            value={row.color}
-                            onChange={(e) => handleVariantChange(idx, 'color', e.target.value)}
-                            className="w-full bg-[#1c1c28] border border-zinc-700 text-white px-2 py-1.5 text-xs rounded-lg"
-                          />
-                        </div>
-                        <div className="col-span-3">
-                          <input
-                            type="number"
-                            min="0"
-                            placeholder="Units"
-                            value={row.stock_quantity}
-                            onChange={(e) => {
-                              const raw = e.target.value;
-                              handleVariantChange(idx, 'stock_quantity', raw === '' ? '' : Math.max(0, parseInt(raw, 10) || 0));
-                            }}
-                            className="w-full bg-[#1c1c28] border border-zinc-700 text-white px-2 py-1.5 text-xs rounded-lg font-mono font-bold"
-                          />
-                        </div>
-                        <div className="col-span-2 text-right">
-                          <span className="text-[10px] text-zinc-400">Units</span>
-                        </div>
-                        <div className="col-span-1 text-center">
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveVariantRow(idx)}
-                            className="text-zinc-400 hover:text-red-400"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
+                {/* Size & Colour Variant Matrix Generator (Streamlined M/L/XL/XXL Picker for Limited Items) */}
+                {isAddLimitedMode ? (
+                  <div className="space-y-3 p-4 rounded-2xl bg-emerald-950/35 border border-emerald-700/60">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div>
+                        <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-300 mb-0.5">
+                          <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                          <span>Limited Item • Top Showcase Drop</span>
+                        </span>
+                        <h4 className="text-xs font-bold text-white">
+                          Select Available Sizes (M, L, XL, XXL)
+                        </h4>
+                        <p className="text-[11px] text-zinc-400">
+                          No unit count required — each chosen size is listed as an exclusive piece and automatically disappears once sold.
+                        </p>
                       </div>
-                    ))}
-                  </div>
+                    </div>
 
-                  <div className="flex items-center justify-between px-3 py-2 bg-emerald-950/30 border border-emerald-800/50 rounded-xl text-xs">
-                    <span className="text-zinc-300 font-semibold">Total Initial Stock Across All Variants:</span>
-                    <span className="font-mono font-black text-emerald-400">
-                      {variantsList.reduce((acc, row) => acc + (parseInt(row.stock_quantity, 10) || 0), 0)} Units
-                    </span>
+                    <div className="grid grid-cols-4 gap-2.5 pt-1">
+                      {LIMITED_SIZES.map((sz) => {
+                        const active = limitedSelectedSizes.includes(sz);
+                        return (
+                          <button
+                            key={sz}
+                            type="button"
+                            onClick={() => toggleLimitedSize(sz)}
+                            className={`py-3 rounded-xl font-black text-sm tracking-wide transition border-2 flex flex-col items-center justify-center gap-0.5 ${
+                              active
+                                ? 'bg-gradient-to-br from-emerald-600 to-teal-700 text-white border-amber-400 shadow-lg scale-[1.02]'
+                                : 'bg-[#14141c] text-zinc-400 border-zinc-700 hover:border-zinc-500 hover:text-white'
+                            }`}
+                          >
+                            <span>{sz}</span>
+                            <span className={`text-[9px] font-semibold ${active ? 'text-amber-300' : 'text-zinc-500'}`}>
+                              {active ? '✓ Selected' : 'Tap to add'}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+                      <div className="flex items-center gap-2 flex-1">
+                        <label className="text-[11px] font-semibold text-zinc-300 whitespace-nowrap">
+                          Color Tag:
+                        </label>
+                        <input
+                          type="text"
+                          value={limitedColor}
+                          onChange={(e) => setLimitedColor(e.target.value)}
+                          placeholder="e.g. Black / Washed Charcoal"
+                          className="w-full sm:w-56 bg-[#181822] border border-zinc-700 text-white px-3 py-1.5 text-xs rounded-lg focus:outline-none focus:border-emerald-500"
+                        />
+                      </div>
+                      <span className="text-[11px] font-bold text-emerald-300">
+                        Active in sizes: {limitedSelectedSizes.length > 0 ? limitedSelectedSizes.join(', ') : 'None'}
+                      </span>
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  <div className="space-y-3 pt-2">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h4 className="text-xs font-bold text-white uppercase tracking-wider">
+                          Initial Size &amp; Colour Inventory Matrix
+                        </h4>
+                        <p className="text-[10px] text-zinc-400">Isolated stock tracked per Size + Colour</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleAddVariantRow}
+                        className="text-xs font-bold text-amber-400 hover:text-amber-300 flex items-center gap-1"
+                      >
+                        <Plus className="w-3 h-3" /> Add Variant
+                      </button>
+                    </div>
+
+                    <div className="space-y-2">
+                      {variantsList.map((row, idx) => (
+                        <div
+                          key={idx}
+                          className="grid grid-cols-12 gap-2 items-center bg-[#14141c] p-2.5 rounded-xl border border-zinc-800 text-xs"
+                        >
+                          <div className="col-span-3">
+                            <input
+                              type="text"
+                              placeholder="Size (e.g. L)"
+                              value={row.size}
+                              onChange={(e) => handleVariantChange(idx, 'size', e.target.value)}
+                              className="w-full bg-[#1c1c28] border border-zinc-700 text-white px-2 py-1.5 text-xs rounded-lg"
+                            />
+                          </div>
+                          <div className="col-span-3">
+                            <input
+                              type="text"
+                              placeholder="Color (e.g. Black)"
+                              value={row.color}
+                              onChange={(e) => handleVariantChange(idx, 'color', e.target.value)}
+                              className="w-full bg-[#1c1c28] border border-zinc-700 text-white px-2 py-1.5 text-xs rounded-lg"
+                            />
+                          </div>
+                          <div className="col-span-3">
+                            <input
+                              type="number"
+                              min="0"
+                              placeholder="Units"
+                              value={row.stock_quantity}
+                              onChange={(e) => {
+                                const raw = e.target.value;
+                                handleVariantChange(idx, 'stock_quantity', raw === '' ? '' : Math.max(0, parseInt(raw, 10) || 0));
+                              }}
+                              className="w-full bg-[#1c1c28] border border-zinc-700 text-white px-2 py-1.5 text-xs rounded-lg font-mono font-bold"
+                            />
+                          </div>
+                          <div className="col-span-2 text-right">
+                            <span className="text-[10px] text-zinc-400">Units</span>
+                          </div>
+                          <div className="col-span-1 text-center">
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveVariantRow(idx)}
+                              className="text-zinc-400 hover:text-red-400"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="flex items-center justify-between px-3 py-2 bg-emerald-950/30 border border-emerald-800/50 rounded-xl text-xs">
+                      <span className="text-zinc-300 font-semibold">Total Initial Stock Across All Variants:</span>
+                      <span className="font-mono font-black text-emerald-400">
+                        {variantsList.reduce((acc, row) => acc + (parseInt(row.stock_quantity, 10) || 0), 0)} Units
+                      </span>
+                    </div>
+                  </div>
+                )}
 
                 <div className="flex justify-end gap-3 pt-4 border-t border-zinc-800">
                   <button
