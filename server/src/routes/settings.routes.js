@@ -119,16 +119,14 @@ router.put('/', authenticateAdmin, async (req, res) => {
  */
 router.post('/delete-all-products', authenticateAdmin, async (req, res) => {
   try {
-    try {
-      await query('PRAGMA foreign_keys = OFF');
-    } catch (_) {}
     await query('DELETE FROM inventory_transactions');
+    await query('DELETE FROM order_items');
     await query('DELETE FROM purchase_items');
     await query('DELETE FROM product_images');
     await query('DELETE FROM product_variants');
     await query('DELETE FROM products');
     try {
-      await query('PRAGMA foreign_keys = ON');
+      await query("DELETE FROM stored_files WHERE file_path LIKE '/uploads/products/%'");
     } catch (_) {}
 
     res.json({
@@ -274,45 +272,96 @@ router.post('/clear-brand-data', authenticateAdmin, async (req, res) => {
     const brandId = brand === 'surprise_nanova' ? 2 : 1;
     const storeLabel = brand === 'surprise_nanova' ? 'Surprise Nanova (Gifts)' : 'Nanova Tees (T-Shirts)';
 
-    try {
-      await query('PRAGMA foreign_keys = OFF');
-    } catch (_) {}
+    // Step 1: Delete orders/invoices/payments FIRST when target is 'orders', 'customers', or 'all' (PostgreSQL FK-safe)
+    if (target === 'orders' || target === 'customers' || target === 'all') {
+      try {
+        const payRows = await query(
+          'SELECT screenshot_url FROM payments WHERE order_id IN (SELECT id FROM orders WHERE brand_id = ?) AND screenshot_url IS NOT NULL',
+          [brandId]
+        );
+        for (const r of payRows) {
+          if (r.screenshot_url?.startsWith('/uploads/')) {
+            await query('DELETE FROM stored_files WHERE file_path = ?', [r.screenshot_url]);
+          }
+        }
+      } catch (_) {}
+      await query('DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE brand_id = ?)', [brandId]);
+      await query('DELETE FROM invoices WHERE brand_id = ? OR order_id IN (SELECT id FROM orders WHERE brand_id = ?)', [brandId, brandId]);
+      await query('DELETE FROM payments WHERE order_id IN (SELECT id FROM orders WHERE brand_id = ?)', [brandId]);
+      await query('DELETE FROM orders WHERE brand_id = ?', [brandId]);
 
+      if (target === 'orders') {
+        await query(
+          `UPDATE customers SET
+             total_orders = COALESCE((SELECT COUNT(*) FROM orders WHERE orders.customer_id = customers.id), 0),
+             total_spent = COALESCE((SELECT SUM(final_amount) FROM orders WHERE orders.customer_id = customers.id), 0)`
+        );
+      }
+    }
+
+    // Step 2: Delete products, variants, purchases, and stored product photos (PostgreSQL FK-safe)
     if (target === 'products' || target === 'all') {
-      await query('DELETE FROM inventory_transactions WHERE brand_id = ?', [brandId]);
-      await query('DELETE FROM purchase_items WHERE product_id IN (SELECT id FROM products WHERE brand_id = ?)', [brandId]);
+      try {
+        const prodImgs = await query('SELECT front_image, back_image FROM products WHERE brand_id = ?', [brandId]);
+        const extraImgs = await query(
+          'SELECT image_url FROM product_images WHERE product_id IN (SELECT id FROM products WHERE brand_id = ?)',
+          [brandId]
+        );
+        const paths = [
+          ...prodImgs.flatMap((r) => [r.front_image, r.back_image]),
+          ...extraImgs.map((r) => r.image_url)
+        ].filter((u) => typeof u === 'string' && u.startsWith('/uploads/'));
+        for (const p of new Set(paths)) {
+          await query('DELETE FROM stored_files WHERE file_path = ?', [p]);
+        }
+      } catch (_) {}
+
+      await query(
+        'DELETE FROM inventory_transactions WHERE brand_id = ? OR product_id IN (SELECT id FROM products WHERE brand_id = ?)',
+        [brandId, brandId]
+      );
+      await query(
+        `DELETE FROM order_items
+         WHERE product_id IN (SELECT id FROM products WHERE brand_id = ?)
+            OR variant_id IN (SELECT id FROM product_variants WHERE product_id IN (SELECT id FROM products WHERE brand_id = ?))`,
+        [brandId, brandId]
+      );
+      await query(
+        `DELETE FROM purchase_items
+         WHERE purchase_id IN (SELECT id FROM purchases WHERE brand_id = ?)
+            OR product_id IN (SELECT id FROM products WHERE brand_id = ?)
+            OR variant_id IN (SELECT id FROM product_variants WHERE product_id IN (SELECT id FROM products WHERE brand_id = ?))`,
+        [brandId, brandId, brandId]
+      );
       await query('DELETE FROM purchases WHERE brand_id = ?', [brandId]);
       await query('DELETE FROM product_images WHERE product_id IN (SELECT id FROM products WHERE brand_id = ?)', [brandId]);
       await query('DELETE FROM product_variants WHERE product_id IN (SELECT id FROM products WHERE brand_id = ?)', [brandId]);
       await query('DELETE FROM products WHERE brand_id = ?', [brandId]);
     }
 
-    if (target === 'orders' || target === 'all') {
-      await query('DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE brand_id = ?)', [brandId]);
-      await query('DELETE FROM invoices WHERE brand_id = ?', [brandId]);
-      await query('DELETE FROM payments WHERE order_id IN (SELECT id FROM orders WHERE brand_id = ?)', [brandId]);
-      await query('DELETE FROM orders WHERE brand_id = ?', [brandId]);
-    }
-
+    // Step 3: Expenses
     if (target === 'expenses' || target === 'all') {
       await query('DELETE FROM expenses WHERE brand_id = ?', [brandId]);
     }
 
+    // Step 4: Orphan customers & store gallery moments
     if (target === 'customers' || target === 'all') {
-      if (target === 'customers') {
-        await query('DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE brand_id = ?)', [brandId]);
-        await query('DELETE FROM invoices WHERE brand_id = ?', [brandId]);
-        await query('DELETE FROM payments WHERE order_id IN (SELECT id FROM orders WHERE brand_id = ?)', [brandId]);
-        await query('DELETE FROM orders WHERE brand_id = ?', [brandId]);
-      }
       await query(
         `DELETE FROM customers WHERE id NOT IN (SELECT DISTINCT customer_id FROM orders WHERE customer_id IS NOT NULL)`
       );
     }
 
-    try {
-      await query('PRAGMA foreign_keys = ON');
-    } catch (_) {}
+    if (target === 'all') {
+      try {
+        const galRows = await query('SELECT image_url FROM gallery_moments WHERE brand_id = ?', [brandId]);
+        for (const g of galRows) {
+          if (g.image_url?.startsWith('/uploads/')) {
+            await query('DELETE FROM stored_files WHERE file_path = ?', [g.image_url]);
+          }
+        }
+      } catch (_) {}
+      await query('DELETE FROM gallery_moments WHERE brand_id = ?', [brandId]);
+    }
 
     const targetNames = {
       products: 'Products & Stock',
@@ -348,15 +397,19 @@ router.post('/reset-all', authenticateAdmin, async (req, res) => {
     await query('DELETE FROM product_images');
     await query('DELETE FROM product_variants');
     await query('DELETE FROM products');
-    try {
-      await query('PRAGMA foreign_keys = OFF');
-    } catch (_) {}
     await query('DELETE FROM customers');
-    try {
-      await query('PRAGMA foreign_keys = ON');
-    } catch (_) {}
     await query('DELETE FROM expenses');
     await query('DELETE FROM notifications');
+    await query('DELETE FROM gallery_moments');
+    try {
+      await query(
+        `DELETE FROM stored_files
+         WHERE file_path LIKE '/uploads/products/%'
+            OR file_path LIKE '/uploads/gallery/%'
+            OR file_path LIKE '/uploads/payments/%'
+            OR file_path LIKE '/uploads/invoices/%'`
+      );
+    } catch (_) {}
 
     res.json({
       success: true,

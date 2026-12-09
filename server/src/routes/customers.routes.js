@@ -231,6 +231,12 @@ router.delete('/:id', authenticateAdmin, async (req, res) => {
     const { id } = req.params;
     const orders = await query('SELECT id FROM orders WHERE customer_id = ?', [id]);
     for (const ord of orders) {
+      try {
+        const payRow = await getOne('SELECT screenshot_url FROM payments WHERE order_id = ?', [ord.id]);
+        if (payRow?.screenshot_url?.startsWith('/uploads/')) {
+          await query('DELETE FROM stored_files WHERE file_path = ?', [payRow.screenshot_url]);
+        }
+      } catch (_) {}
       await query('DELETE FROM order_items WHERE order_id = ?', [ord.id]);
       await query('DELETE FROM invoices WHERE order_id = ?', [ord.id]);
       await query('DELETE FROM payments WHERE order_id = ?', [ord.id]);

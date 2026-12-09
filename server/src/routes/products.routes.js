@@ -76,7 +76,7 @@ router.get('/', async (req, res) => {
 
     if (category && category !== 'all' && category !== 'ALL') {
       if (isNaN(category)) {
-        sql += ' AND (c.slug = ? OR c.name LIKE ?)';
+        sql += ' AND (c.slug = ? OR LOWER(c.name) LIKE LOWER(?))';
         params.push(category, `%${category}%`);
       } else {
         sql += ' AND p.category_id = ?';
@@ -93,7 +93,7 @@ router.get('/', async (req, res) => {
     }
 
     if (search) {
-      sql += ' AND (p.name LIKE ? OR p.sku LIKE ? OR p.description LIKE ?)';
+      sql += ' AND (LOWER(p.name) LIKE LOWER(?) OR LOWER(p.sku) LIKE LOWER(?) OR LOWER(COALESCE(p.description, \'\')) LIKE LOWER(?))';
       params.push(`%${search}%`, `%${search}%`, `%${search}%`);
     }
 
@@ -563,16 +563,42 @@ router.put(
 );
 
 /**
- * Admin: Delete Product (Cascade clean foreign keys)
+ * Admin: Delete Product (PostgreSQL & SQLite FK-safe cascade + stored_files cleanup)
  */
 router.delete('/:id', authenticateAdmin, async (req, res) => {
   try {
     const { id } = req.params;
+    const prod = await getOne('SELECT front_image, back_image FROM products WHERE id = ?', [id]);
+    const extraImgs = await query('SELECT image_url FROM product_images WHERE product_id = ?', [id]);
+
     await query('DELETE FROM inventory_transactions WHERE product_id = ?', [id]);
-    await query('DELETE FROM order_items WHERE product_id = ?', [id]);
+    await query(
+      `DELETE FROM order_items WHERE product_id = ? OR variant_id IN (SELECT id FROM product_variants WHERE product_id = ?)`,
+      [id, id]
+    );
+    await query(
+      `DELETE FROM purchase_items WHERE product_id = ? OR variant_id IN (SELECT id FROM product_variants WHERE product_id = ?)`,
+      [id, id]
+    );
     await query('DELETE FROM product_images WHERE product_id = ?', [id]);
     await query('DELETE FROM product_variants WHERE product_id = ?', [id]);
     await query('DELETE FROM products WHERE id = ?', [id]);
+
+    // Remove orphaned stored_files entries for uploaded product photos
+    const candidateUrls = [prod?.front_image, prod?.back_image, ...extraImgs.map((r) => r.image_url)]
+      .filter((u) => typeof u === 'string' && u.startsWith('/uploads/'));
+    for (const fileUrl of new Set(candidateUrls)) {
+      try {
+        const stillUsed = await getOne(
+          'SELECT id FROM products WHERE front_image = ? OR back_image = ? LIMIT 1',
+          [fileUrl, fileUrl]
+        );
+        if (!stillUsed) {
+          await query('DELETE FROM stored_files WHERE file_path = ?', [fileUrl]);
+        }
+      } catch (_) {}
+    }
+
     res.json({ success: true, message: 'Product deleted successfully.' });
   } catch (err) {
     console.error('[Delete Product Error]:', err);

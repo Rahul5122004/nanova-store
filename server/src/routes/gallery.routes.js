@@ -163,7 +163,13 @@ router.put('/:id', authenticateAdmin, uploadGalleryImage.any(), async (req, res)
 router.delete('/:id', authenticateAdmin, async (req, res) => {
   try {
     const { id } = req.params;
+    const item = await getOne('SELECT image_url FROM gallery_moments WHERE id = ?', [id]);
     await query('DELETE FROM gallery_moments WHERE id = ?', [id]);
+    if (item?.image_url?.startsWith('/uploads/')) {
+      try {
+        await query('DELETE FROM stored_files WHERE file_path = ?', [item.image_url]);
+      } catch (_) {}
+    }
     res.json({ success: true, message: 'Gallery moment deleted successfully.' });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });

@@ -120,6 +120,8 @@ app.post('/api/reset-all', authenticateAdmin, async (req, res) => {
     await dbQuery('DELETE FROM invoices');
     await dbQuery('DELETE FROM payments');
     await dbQuery('DELETE FROM orders');
+    await dbQuery('DELETE FROM purchase_items');
+    await dbQuery('DELETE FROM purchases');
     await dbQuery('DELETE FROM inventory_transactions');
     await dbQuery('DELETE FROM product_images');
     await dbQuery('DELETE FROM product_variants');
@@ -127,6 +129,16 @@ app.post('/api/reset-all', authenticateAdmin, async (req, res) => {
     await dbQuery('DELETE FROM customers');
     await dbQuery('DELETE FROM expenses');
     await dbQuery('DELETE FROM notifications');
+    await dbQuery('DELETE FROM gallery_moments');
+    try {
+      await dbQuery(
+        `DELETE FROM stored_files
+         WHERE file_path LIKE '/uploads/products/%'
+            OR file_path LIKE '/uploads/gallery/%'
+            OR file_path LIKE '/uploads/payments/%'
+            OR file_path LIKE '/uploads/invoices/%'`
+      );
+    } catch (_) {}
 
     res.json({
       success: true,
