@@ -203,9 +203,21 @@ export default function Footer() {
         {/* Bottom Bar */}
         <div className="mt-10 pt-6 border-t border-[#E4DEC9] flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-[#64748B] text-center sm:text-left">
           <p>© {new Date().getFullYear()} NANOVA Enterprises. All rights reserved.</p>
-          <div className="flex items-center gap-2">
-            <img src="/logo-symbol.svg" alt="" aria-hidden="true" className="w-4 h-4 opacity-70" />
-            <span className="font-medium text-[#475569]">Streetwear &amp; Personalized Gifts</span>
+          <div className="flex flex-col items-center sm:items-end gap-1">
+            <div className="flex items-center gap-2">
+              <img src="/logo-symbol.svg" alt="" aria-hidden="true" className="w-4 h-4 opacity-70" />
+              <span className="font-medium text-[#475569]">Streetwear &amp; Personalized Gifts</span>
+            </div>
+            <a
+              href="https://www.linkedin.com/in/kandasamy-m-331095309/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-[11px] text-[#64748B] hover:text-[#0A463E] transition group"
+            >
+              <span>Website created by</span>
+              <span className="font-bold text-[#0A463E] group-hover:underline">Kandasamy M</span>
+              <ArrowUpRight className="w-3 h-3 text-[#B58E2B]" />
+            </a>
           </div>
         </div>
       </div>
